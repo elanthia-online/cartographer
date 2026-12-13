@@ -4,8 +4,8 @@
 # upload-gem attaches the built gem.
 #
 # The token comes from the org's GitHub App, as in lich-5 and ProfanityFE.
-# APP_ID and APP_PRIVATE_KEY must be repository secrets here (or org secrets
-# shared with this repo), and the App must be installed on it. A PR opened
+# It needs the App installed on this repo, its client ID in the CLIENT_ID
+# variable and its private key in the APP_PRIVATE_KEY secret. A PR opened
 # with the built-in token starts no workflows, so the release PR would never
 # get the ci-gate check main requires.
 on:
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token
         with:
-          app-id: ${{ secrets.APP_ID }}
+          client-id: ${{ vars.CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
