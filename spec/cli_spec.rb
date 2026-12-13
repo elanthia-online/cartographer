@@ -135,7 +135,7 @@ RSpec.describe Elanthia::Cartographer::CLI do
       expect(errors.map { |e| e["error"] }).to include(
         "wayto leads to missing room 99999",
         "wayto to 99999 has no timeto",
-        "rooms/750/room.json: not in canonical form"
+        "not in canonical form"
       )
       expect(errors.first).to include("file" => path, "id" => 750)
     end
@@ -184,6 +184,22 @@ RSpec.describe Elanthia::Cartographer::CLI do
     it "fails cleanly on an unreadable --files-from list" do
       expect(run("validate-files", "--files-from", File.join(tmpdir, "missing"))).to eq(2)
       expect(err.string).to include("can't read --files-from")
+    end
+
+    it "reports every path relative to the split map as given, never as an absolute path" do
+      Dir.chdir(tmpdir) do
+        Elanthia::Cartographer::Tree.write([room(4, wayto: { "5" => "go arch" }, timeto: { "5" => 0.2 }),
+                                            room(5, wayto: { "4" => "out" }, timeto: { "4" => 0.2 }),
+                                            room(6, wayto: { "4" => ";e x" }, timeto: { "4" => 0.2 })], "rel")
+        FileUtils.rm_rf("rel/rooms/5")
+        File.write("rel/rooms/6/wayto/stringproc-4.rb", "x\r\n")
+        expect(run("validate-files", "--json", "rel/rooms/5/room.json", "rel/rooms/6/wayto/stringproc-4.rb")).to eq(1)
+      end
+      errors = JSON.parse(out.string)["errors"].map { |e| [e["file"], e["error"]] }
+      expect(errors).to contain_exactly(
+        ["rel/rooms/4/room.json", "wayto leads to missing room 5 (deleted by this change)"],
+        ["rel/rooms/6/wayto/stringproc-4.rb", "not in canonical form"]
+      )
     end
 
     it "counts a deleted room as valid" do

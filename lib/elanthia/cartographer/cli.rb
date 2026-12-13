@@ -222,11 +222,13 @@ module Elanthia
         files = argv + read_file_list(opts[:files_from])
         raise UsageError, "no files given" if files.empty?
         by_root = Hash.new { |h, k| h[k] = {} }
+        display_root = {}
         errors = []
         files.each do |file|
           root, id = locate(file)
           if root
-            (by_root[root][id] ||= []) << file
+            (by_root[File.expand_path(root)][id] ||= []) << file
+            display_root[File.expand_path(root)] ||= root
           else
             errors << { file: file, error: "not inside a split map (expected <root>/rooms/<id>/...)" }
           end
@@ -235,7 +237,7 @@ module Elanthia
 
         valid = 0
         by_root.each do |root, rooms_files|
-          valid += validate_changed_rooms(root, rooms_files, opts, errors)
+          valid += validate_changed_rooms(display_root.fetch(root), rooms_files, opts, errors)
         end
 
         result = { validFiles: valid, errors: errors, files: files }
@@ -268,16 +270,18 @@ module Elanthia
         by_id = head.to_h { |room| [room["id"], room] }
         file_for = lambda do |id|
           rooms_files[id]&.find { |f| f.end_with?(Tree::ROOM_FILE) } || rooms_files[id]&.first ||
-            File.join(root, Tree.room_path(id))
+            display_path(root, Tree.room_path(id))
         end
         failed = {}
-        report = lambda do |id, message, blame: id|
+        report = lambda do |id, message, blame: id, file: nil|
           failed[blame] = true
-          errors << { file: file_for.call(id), id: id, title: Array(by_id.dig(id, "title")).first, error: message }.compact
+          errors << { file: file || file_for.call(id), id: id, title: Array(by_id.dig(id, "title")).first, error: message }.compact
         end
 
         rooms_files.each_key do |id|
-          report.call(id, unreadable[id].message) if unreadable[id]
+          next unless (e = unreadable[id])
+
+          report.call(id, e.message.delete_prefix("#{e.path}: "), file: e.path)
         end
         Validator.introduced(head: head, base: base, changed: changed, game: opts[:game]).select(&:error?).each do |issue|
           if rooms_files.key?(issue.id)
@@ -288,7 +292,7 @@ module Elanthia
         end
         checker = Checker.new(root)
         changed.select { |id| by_id.key?(id) }.each do |id|
-          checker.problems(ids: [id]).each { |problem| report.call(id, problem.to_s) }
+          checker.problems(ids: [id]).each { |problem| report.call(id, problem.message, file: display_path(root, problem.path)) }
         end
         rooms_files.keys.count { |id| !failed[id] }
       end
@@ -343,13 +347,22 @@ module Elanthia
 
       # @return [Array(String, Integer), nil] the split map's root and the room id
       #   a changed file belongs to
+      # The split map a changed file belongs to, as the caller wrote it (so
+      # messages keep their relative paths), and the room id.
+      # @return [Array(String, Integer), nil]
       def locate(file)
-        parts = File.expand_path(file).split("/")
+        parts = file.split("/")
         idx = parts.rindex(Tree::ROOMS_DIR)
         return nil unless idx && parts[idx + 1]&.match?(Tree::ID_DIR)
 
         root = parts[0...idx].join("/")
-        [root.empty? ? "/" : root, parts[idx + 1].to_i]
+        root = "/" if root.empty? && file.start_with?("/")
+        [root.empty? ? "." : root, parts[idx + 1].to_i]
+      end
+
+      # Joins a root as the caller wrote it with a path inside the map.
+      def display_path(root, rel)
+        root == "." ? rel : File.join(root, rel)
       end
     end
   end
