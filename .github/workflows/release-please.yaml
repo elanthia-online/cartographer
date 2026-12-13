@@ -1,3 +1,13 @@
+# Release Please keeps a release PR open on main with the next version and its
+# CHANGELOG entry, built from the conventional commit titles merged since the
+# last release. Merging it tags vX.Y.Z and publishes the release, and
+# upload-gem attaches the built gem.
+#
+# The token comes from the org's GitHub App, as in lich-5 and ProfanityFE.
+# APP_ID and APP_PRIVATE_KEY must be repository secrets here (or org secrets
+# shared with this repo), and the App must be installed on it. A PR opened
+# with the built-in token starts no workflows, so the release PR would never
+# get the ci-gate check main requires.
 on:
   push:
     branches:
@@ -8,21 +18,33 @@ permissions:
 
 name: release-please
 
+# One run at a time, in push order, so two merges in a row can't race on the
+# release PR or the tag.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
 jobs:
   release-please:
+    # Forks inherit this workflow but not the App secrets.
+    if: ${{ github.repository == 'elanthia-online/cartographer' }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-      issues: write
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           config-file: config/release-please.json
 
   # Attach the built gem to the GitHub release. Publishing to RubyGems is not
