@@ -23,6 +23,7 @@ require "prism"
 require_relative "../lib/elanthia/cartographer"
 
 lich_dir, game, *maps = ARGV
+lich_dir &&= File.expand_path(lich_dir)
 abort "usage: bin/lich-contract LICH_DIR gs|dr [MAPDB...]" unless lich_dir && %w[gs dr].include?(game)
 
 C = Elanthia::Cartographer
