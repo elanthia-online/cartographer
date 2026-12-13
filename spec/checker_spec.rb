@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-RSpec.describe Cartographer::Checker do
+RSpec.describe Elanthia::Cartographer::Checker do
   subject(:checker) { described_class.new(tmpdir) }
 
   let(:proc_room) { room(3, wayto: { "4" => ";e move 'go gate'" }, timeto: { "4" => 0.2 }) }
 
-  before { Cartographer::Tree.write([proc_room, room(1)], tmpdir) }
+  before { Elanthia::Cartographer::Tree.write([proc_room, room(1)], tmpdir) }
 
   def problems(**kw) = checker.problems(**kw).map(&:to_s)
 

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Cartographer::Room do
+RSpec.describe Elanthia::Cartographer::Room do
   describe ".canonical" do
     it "orders keys the way Lich's Room#to_json does, with game-specific keys last" do
       input = { "genie_id" => "1", "uid" => [1], "tags" => ["a"], "timeto" => {}, "wayto" => {}, "title" => ["T"], "id" => 5 }
@@ -24,7 +24,7 @@ RSpec.describe Cartographer::Room do
 
     it "refuses keys Lich doesn't know rather than dropping them" do
       expect { described_class.canonical(room(7, "color" => "red")) }
-        .to raise_error(Cartographer::Room::UnknownKeyError, /room 7: unknown keys color/)
+        .to raise_error(Elanthia::Cartographer::Room::UnknownKeyError, /room 7: unknown keys color/)
     end
   end
 

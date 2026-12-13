@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Cartographer::Mapdb do
+RSpec.describe Elanthia::Cartographer::Mapdb do
   %w[gs-sample.json dr-sample.json].each do |name|
     it "reproduces #{name}, cut from the real database, byte for byte" do
       raw = File.read(fixture(name))
@@ -10,7 +10,7 @@ RSpec.describe Cartographer::Mapdb do
 
   it "joins rooms the way Lich's Map.to_json does and orders them by id" do
     expect(described_class.dump([room(2), room(1)]))
-      .to eq("[#{Cartographer::Room.dump(room(1))},#{Cartographer::Room.dump(room(2))}]")
+      .to eq("[#{Elanthia::Cartographer::Room.dump(room(1))},#{Elanthia::Cartographer::Room.dump(room(2))}]")
   end
 
   describe ".parse" do

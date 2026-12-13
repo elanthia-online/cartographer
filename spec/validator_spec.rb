@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Cartographer::Validator do
+RSpec.describe Elanthia::Cartographer::Validator do
   def issues(rooms, game: :gs, **kw)
     described_class.new(rooms, game: game).issues(**kw)
   end
@@ -13,8 +13,8 @@ RSpec.describe Cartographer::Validator do
   end
 
   it "finds no errors in rooms cut from the real GS and DR databases" do
-    expect(errors(Cartographer::Mapdb.read(fixture("gs-sample.json")), game: :gs)).to be_empty
-    expect(errors(Cartographer::Mapdb.read(fixture("dr-sample.json")), game: :dr)).to be_empty
+    expect(errors(Elanthia::Cartographer::Mapdb.read(fixture("gs-sample.json")), game: :gs)).to be_empty
+    expect(errors(Elanthia::Cartographer::Mapdb.read(fixture("dr-sample.json")), game: :dr)).to be_empty
   end
 
   it "accepts a well-formed pair of rooms without warnings" do

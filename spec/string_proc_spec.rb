@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Cartographer::StringProc do
+RSpec.describe Elanthia::Cartographer::StringProc do
   it "recognizes StringProcs by Lich's rule: a string starting with ';e '" do
     expect(described_class.proc?(";e fput 'go door'")).to be(true)
     expect(described_class.proc?(";efput")).to be(false)

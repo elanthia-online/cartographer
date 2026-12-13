@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-RSpec.describe Cartographer::Build do
+RSpec.describe Elanthia::Cartographer::Build do
   let(:raw) { File.read(fixture("gs-sample.json")) }
 
-  before { Cartographer::Tree.write(Cartographer::Mapdb.parse(raw), tmpdir) }
+  before { Elanthia::Cartographer::Tree.write(Elanthia::Cartographer::Mapdb.parse(raw), tmpdir) }
 
   it "builds Lich's native format, identical to the database it was split from" do
     expect(described_class.native(tmpdir)).to eq(raw)
@@ -12,8 +12,8 @@ RSpec.describe Cartographer::Build do
   it "builds the userland format with evaluate_script references and the code beside it" do
     out = File.join(tmpdir, "out")
     result = described_class.userland(tmpdir, out)
-    rooms = Cartographer::Mapdb.read(File.join(out, "mapdb.json"))
-    original = Cartographer::Mapdb.parse(raw).to_h { |r| [r["id"], r] }
+    rooms = Elanthia::Cartographer::Mapdb.read(File.join(out, "mapdb.json"))
+    original = Elanthia::Cartographer::Mapdb.parse(raw).to_h { |r| [r["id"], r] }
 
     expect(result[:rooms]).to eq(original.size)
     ref = rooms.find { |r| r["id"] == 0 }["wayto"]["1"]
@@ -23,9 +23,9 @@ RSpec.describe Cartographer::Build do
   end
 
   it "refuses a hostile StringProc key in the userland build" do
-    allow(Cartographer::Tree).to receive(:read).and_return([[room(1, wayto: { "../../x" => ";e y" })], []])
+    allow(Elanthia::Cartographer::Tree).to receive(:read).and_return([[room(1, wayto: { "../../x" => ";e y" })], []])
     expect { described_class.userland(tmpdir, File.join(tmpdir, "ul")) }
-      .to raise_error(Cartographer::StringProc::UnsafeKeyError)
+      .to raise_error(Elanthia::Cartographer::StringProc::UnsafeKeyError)
     expect(Dir.exist?(File.join(tmpdir, "ul"))).to be(false)
   end
 

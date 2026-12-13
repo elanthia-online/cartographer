@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require "cartographer"
-require "cartographer/cli"
+require "elanthia/cartographer"
+require "elanthia/cartographer/cli"
 require "tmpdir"
 
 FIXTURES = File.expand_path("fixtures", __dir__)

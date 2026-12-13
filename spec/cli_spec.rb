@@ -2,7 +2,7 @@
 
 require "stringio"
 
-RSpec.describe Cartographer::CLI do
+RSpec.describe Elanthia::Cartographer::CLI do
   let(:out) { StringIO.new }
   let(:err) { StringIO.new }
 
@@ -28,7 +28,7 @@ RSpec.describe Cartographer::CLI do
 
   it "prints its version" do
     expect(run("--version")).to eq(0)
-    expect(out.string.strip).to eq(Cartographer::VERSION)
+    expect(out.string.strip).to eq(Elanthia::Cartographer::VERSION)
   end
 
   it "exits 2 when a required option is missing" do
@@ -113,8 +113,8 @@ RSpec.describe Cartographer::CLI do
 
     it "passes the files of a valid, canonical room in the TypeScript JSON shape" do
       own = File.join(tmpdir, "own")
-      Cartographer::Tree.write([room(1, wayto: { "2" => ";e move 'north'" }, timeto: { "2" => 0.2 }),
-                                room(2, wayto: { "1" => "south" }, timeto: { "1" => 0.2 })], own)
+      Elanthia::Cartographer::Tree.write([room(1, wayto: { "2" => ";e move 'north'" }, timeto: { "2" => 0.2 }),
+                                          room(2, wayto: { "1" => "south" }, timeto: { "1" => 0.2 })], own)
       files = [File.join(own, "rooms/1/room.json"), File.join(own, "rooms/1/wayto/stringproc-2.rb")]
       expect(run("validate-files", "--json", *files)).to eq(0)
       expect(JSON.parse(out.string)).to eq("validFiles" => 1, "errors" => [], "files" => files)
@@ -170,7 +170,7 @@ RSpec.describe Cartographer::CLI do
       allow(Net::HTTP).to receive(:get_response).and_return(ok)
       path = File.join(tmpdir, "dl.json")
       expect(run("download", "--dr", "-o", path)).to eq(0)
-      expect(Net::HTTP).to have_received(:get_response).with(URI(Cartographer::Game::DOWNLOAD_URLS[:dr]))
+      expect(Net::HTTP).to have_received(:get_response).with(URI(Elanthia::Cartographer::Game::DOWNLOAD_URLS[:dr]))
       expect(File.read(path)).to eq(File.read(fixture("dr-sample.json")))
     end
 

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Cartographer::Tree do
+RSpec.describe Elanthia::Cartographer::Tree do
   let(:proc_room) do
     room(3, wayto: { "4" => ";e move 'go gate'", "5" => "north" }, timeto: { "4" => ";e 0.2 ", "5" => 0.2 })
   end
@@ -16,23 +16,23 @@ RSpec.describe Cartographer::Tree do
     end
 
     it "writes room.json in canonical form with a final newline" do
-      expect(described_class.files(room(1))["rooms/1/room.json"]).to eq("#{Cartographer::Room.dump(room(1))}\n")
+      expect(described_class.files(room(1))["rooms/1/room.json"]).to eq("#{Elanthia::Cartographer::Room.dump(room(1))}\n")
     end
   end
 
   %w[gs-sample.json dr-sample.json].each do |name|
     it "splits #{name} and reads it back to the identical database" do
       raw = File.read(fixture(name))
-      described_class.write(Cartographer::Mapdb.parse(raw), tmpdir)
+      described_class.write(Elanthia::Cartographer::Mapdb.parse(raw), tmpdir)
       rooms, errors = described_class.read(tmpdir)
       expect(errors).to be_empty
-      expect(Cartographer::Mapdb.dump(rooms)).to eq(raw)
+      expect(Elanthia::Cartographer::Mapdb.dump(rooms)).to eq(raw)
     end
   end
 
   it "never writes outside the root for a hostile StringProc key" do
     hostile = room(1, wayto: { "../../../escape" => ";e x" }, timeto: {})
-    expect { described_class.write([hostile], tmpdir) }.to raise_error(Cartographer::StringProc::UnsafeKeyError)
+    expect { described_class.write([hostile], tmpdir) }.to raise_error(Elanthia::Cartographer::StringProc::UnsafeKeyError)
     expect(Dir.glob("#{File.dirname(tmpdir)}/escape*")).to be_empty
   end
 

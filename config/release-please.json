@@ -5,7 +5,7 @@
   "packages": {
     ".": {
       "package-name": "elanthia-cartographer",
-      "version-file": "lib/cartographer/version.rb"
+      "version-file": "lib/elanthia/cartographer/version.rb"
     }
   }
 }

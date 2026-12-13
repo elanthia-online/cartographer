@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-require_relative "lib/cartographer/version"
+require_relative "lib/elanthia/cartographer/version"
 
 Gem::Specification.new do |spec|
   spec.name = "elanthia-cartographer"
-  spec.version = Cartographer::VERSION
+  spec.version = Elanthia::Cartographer::VERSION
   spec.authors = ["Elanthia Online"]
   spec.summary = "Split, build and validate Lich's map database"
   spec.description = "Splits a Lich map database into one file per room for git, builds it back " \
