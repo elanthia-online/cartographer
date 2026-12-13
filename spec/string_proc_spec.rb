@@ -13,6 +13,16 @@ RSpec.describe Cartographer::StringProc do
     expect(described_class.path("timeto", 12, "34")).to eq("rooms/12/timeto/stringproc-34.rb")
   end
 
+  it "refuses keys that could escape the map's directory, but allows DR's empty keys" do
+    expect(described_class.path("wayto", 1, "")).to eq("rooms/1/wayto/stringproc-.rb")
+    ["../../x", "2/../3", "", "-1", "1a"].product([1]).each do |to, from|
+      next if to.empty?
+
+      expect { described_class.path("wayto", from, to) }.to raise_error(described_class::UnsafeKeyError, /not a room id/)
+    end
+    expect { described_class.path("wayto", "../1", "2") }.to raise_error(described_class::UnsafeKeyError)
+  end
+
   [
     ";e move 'north'",
     ";e  leading spaces",

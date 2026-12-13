@@ -10,7 +10,7 @@ Gem::Specification.new do |spec|
   spec.description = "Splits a Lich map database into one file per room for git, builds it back " \
                      "byte for byte, and validates it. Standard library only."
   spec.homepage = "https://github.com/elanthia-online/cartographer"
-  spec.required_ruby_version = ">= 3.3"
+  spec.required_ruby_version = ">= 4.0"
 
   spec.metadata["source_code_uri"] = spec.homepage
   spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"

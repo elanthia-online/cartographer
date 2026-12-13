@@ -55,6 +55,14 @@ RSpec.describe Cartographer::CLI do
     expect(Dir.exist?(split)).to be(false)
   end
 
+  it "refuses to split a map with a StringProc key that isn't a room id, writing nothing" do
+    bad = File.join(tmpdir, "bad.json")
+    File.write(bad, JSON.generate([{ "id" => 1, "wayto" => { "../x" => ";e y" }, "timeto" => {} }]))
+    expect(run("split", "-i", bad, "-o", split)).to eq(1)
+    expect(err.string).to include("can't be split")
+    expect(Dir.exist?(split)).to be(false)
+  end
+
   it "builds the userland format" do
     split_sample
     expect(run("build", "--userland", "-i", split, "-o", File.join(tmpdir, "ul"))).to eq(0)

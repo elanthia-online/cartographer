@@ -13,6 +13,14 @@ module Cartographer
   module StringProc
     PREFIX = ";e "
     KINDS = %w[wayto timeto].freeze
+    # A wayto/timeto key that may become part of a file name: a room id, or
+    # empty (DR has a few "" keys). Anything else could escape the map's
+    # directory ("../../x"), so no file is ever made for it.
+    SAFE_KEY = /\A\d*\z/
+    ROOM_ID = /\A(?:0|[1-9]\d*)\z/
+
+    # Raised for a StringProc whose room id or key can't safely name a file.
+    class UnsafeKeyError < Error; end
 
     # Lich's rule (Map.parse_map_json): a String starting with ";e ".
     # @return [Boolean]
@@ -29,7 +37,16 @@ module Cartographer
     # Path of the code file, relative to the split map's root.
     # @return [String] e.g. "rooms/123/wayto/stringproc-456.rb"
     def self.path(kind, from, to)
+      check_key!(from, to)
       "rooms/#{from}/#{kind}/stringproc-#{to}.rb"
+    end
+
+    # @raise [UnsafeKeyError] unless from is a room id and to is SAFE_KEY
+    # @return [void]
+    def self.check_key!(from, to)
+      return if ROOM_ID.match?(from.to_s) && SAFE_KEY.match?(to.to_s)
+
+      raise UnsafeKeyError, "room #{from.inspect}: StringProc key #{to.inspect} is not a room id; refusing to make a file for it"
     end
 
     # @param value [String] ";e <code>"

@@ -30,6 +30,19 @@ RSpec.describe Cartographer::Tree do
     end
   end
 
+  it "never writes outside the root for a hostile StringProc key" do
+    hostile = room(1, wayto: { "../../../escape" => ";e x" }, timeto: {})
+    expect { described_class.write([hostile], tmpdir) }.to raise_error(Cartographer::StringProc::UnsafeKeyError)
+    expect(Dir.glob("#{File.dirname(tmpdir)}/escape*")).to be_empty
+  end
+
+  it "refuses a room.json reference built from a hostile key" do
+    described_class.write([room(1)], tmpdir)
+    File.write(File.join(tmpdir, "rooms/1/room.json"),
+               JSON.generate(room(1, wayto: { "../x" => "/rooms/1/wayto/stringproc-../x.rb" })))
+    expect { described_class.read_room(tmpdir, 1) }.to raise_error(described_class::ReadError, /not a room id/)
+  end
+
   describe ".write" do
     it "reports creates, then leaves unchanged rooms alone" do
       expect(described_class.write([proc_room, room(1)], tmpdir)).to eq(created: 2, updated: 0, unchanged: 0, deleted: 0)

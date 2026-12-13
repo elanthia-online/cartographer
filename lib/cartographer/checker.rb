@@ -57,7 +57,7 @@ module Cartographer
       problems
     rescue Tree::ReadError => e
       [Problem.new(relative(e.path), e.message.delete_prefix("#{e.path}: "))]
-    rescue Room::UnknownKeyError => e
+    rescue Room::UnknownKeyError, StringProc::UnsafeKeyError => e
       [Problem.new("#{rel_dir}/#{Tree::ROOM_FILE}", e.message)]
     end
 

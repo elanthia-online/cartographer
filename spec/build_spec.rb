@@ -22,6 +22,13 @@ RSpec.describe Cartographer::Build do
     expect(Dir.exist?(File.join(out, "stringprocs/timeto"))).to be(true)
   end
 
+  it "refuses a hostile StringProc key in the userland build" do
+    allow(Cartographer::Tree).to receive(:read).and_return([[room(1, wayto: { "../../x" => ";e y" })], []])
+    expect { described_class.userland(tmpdir, File.join(tmpdir, "ul")) }
+      .to raise_error(Cartographer::StringProc::UnsafeKeyError)
+    expect(Dir.exist?(File.join(tmpdir, "ul"))).to be(false)
+  end
+
   it "refuses to build from a map with unreadable rooms" do
     File.write(File.join(tmpdir, "rooms/0/room.json"), "{")
     expect { described_class.native(tmpdir) }.to raise_error(described_class::Failed, /1 room\(s\) could not be read/)

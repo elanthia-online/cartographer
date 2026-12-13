@@ -32,7 +32,7 @@ module Cartographer
     # @param root [String]
     # @param out_dir [String]
     # @return [Hash{Symbol => Integer}] :rooms and :stringprocs written
-    # @raise [Failed]
+    # @raise [Failed, StringProc::UnsafeKeyError]
     def self.userland(root, out_dir)
       procs = {}
       rooms = read!(root).map do |room|
@@ -43,6 +43,7 @@ module Cartographer
           room[kind] = room[kind].to_h do |to, value|
             next [to, value] unless StringProc.proc?(value)
 
+            StringProc.check_key!(room["id"], to)
             rel = "#{kind}/room-#{room["id"]}-to-#{to}.rb"
             procs[rel] = value.delete_prefix(StringProc::PREFIX)
             [to, "#{StringProc::PREFIX}Cartographer.evaluate_script('#{rel}')"]

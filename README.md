@@ -34,7 +34,7 @@ for byte. `cartographer roundtrip` checks that, and CI runs it against both game
 
 ## Install
 
-Ruby 3.3 or newer (Lich itself requires 4.0).
+Ruby 4.0 or newer, the same as Lich.
 
 ```sh
 bundle install

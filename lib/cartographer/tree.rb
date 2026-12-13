@@ -162,7 +162,11 @@ module Cartographer
         room[kind] = room[kind].to_h do |to, value|
           next [to, value] unless value.is_a?(String) && value.start_with?("/#{ROOMS_DIR}/")
 
-          expected = StringProc.ref(kind, id, to)
+          expected = begin
+            StringProc.ref(kind, id, to)
+          rescue StringProc::UnsafeKeyError => e
+            raise ReadError.new(path, e.message)
+          end
           unless value == expected
             raise ReadError.new(path, "#{kind}[#{to}] refers to #{value}; a room may only refer to its own file #{expected}")
           end

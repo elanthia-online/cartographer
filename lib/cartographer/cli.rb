@@ -126,14 +126,14 @@ module Cartographer
       rooms = Mapdb.read(require_opt(opts, :input, "--input"))
       root = require_opt(opts, :output, "--output")
       bad = rooms.filter_map do |room|
-        Room.canonical(room)
+        Tree.files(room)
         nil
-      rescue Room::UnknownKeyError => e
+      rescue Room::UnknownKeyError, StringProc::UnsafeKeyError => e
         e.message
       end
       unless bad.empty?
         @err.puts(bad.first(50))
-        raise Error, "#{bad.size} room(s) have keys Lich doesn't know; nothing was written"
+        raise Error, "#{bad.size} room(s) can't be split; nothing was written"
       end
 
       stats = Tree.write(rooms, root, prune: opts[:prune])
