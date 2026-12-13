@@ -212,14 +212,15 @@ module Elanthia
       # ({validFiles, errors: [{file, id, title, error}], files}) so existing
       # PR comment scripts keep working; validFiles counts changed rooms.
       def cmd_validate_files(argv)
-        opts = parse(argv, "validate-files [--dr] [--base DIR] [--json] FILE...") do |o, h|
+        opts = parse(argv, "validate-files [--dr] [--base DIR] [--json] [--files-from LIST] FILE...") do |o, h|
           o.on("--base DIR", "the split map before the change; only new problems count") { |v| h[:base] = v }
+          o.on("--files-from LIST", "also read paths from LIST, NUL- or newline-separated ('-': stdin)") { |v| h[:files_from] = v }
           o.on("--json", "print the result as JSON") { h[:json] = true }
         end
         return 0 unless opts
-        raise UsageError, "no files given" if argv.empty?
 
-        files = argv
+        files = argv + read_file_list(opts[:files_from])
+        raise UsageError, "no files given" if files.empty?
         by_root = Hash.new { |h, k| h[k] = {} }
         errors = []
         files.each do |file|
@@ -245,6 +246,17 @@ module Elanthia
           @out.puts("validated #{files.size} files: #{errors.size} errors")
         end
         errors.empty? ? 0 : 1
+      end
+
+      # Paths from a --files-from list: NUL-separated when the list holds a
+      # NUL (git diff -z), else one per line. Empty entries are skipped.
+      def read_file_list(path)
+        return [] unless path
+
+        text = path == "-" ? $stdin.read : File.read(path)
+        text.include?("\0") ? text.split("\0").reject(&:empty?) : text.lines(chomp: true).reject(&:empty?)
+      rescue SystemCallError => e
+        raise UsageError, "can't read --files-from #{path}: #{e.message}"
       end
 
       # @return [Integer] how many of the changed rooms passed

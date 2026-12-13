@@ -167,6 +167,25 @@ RSpec.describe Elanthia::Cartographer::CLI do
       expect(run("validate-files", "--base", base, changed)).to eq(0)
     end
 
+    it "reads paths from a NUL- or newline-separated --files-from list" do
+      files = [File.join(split, "rooms/0/room.json"), File.join(split, "rooms/0/wayto/stringproc-1.rb")]
+      nul = File.join(tmpdir, "list.z")
+      File.write(nul, files.join("\0") + "\0")
+      lines = File.join(tmpdir, "list.txt")
+      File.write(lines, files.join("\n") + "\n")
+      [nul, lines].each do |list|
+        out.truncate(0)
+        out.rewind
+        run("validate-files", "--json", "--files-from", list)
+        expect(JSON.parse(out.string)["files"]).to eq(files)
+      end
+    end
+
+    it "fails cleanly on an unreadable --files-from list" do
+      expect(run("validate-files", "--files-from", File.join(tmpdir, "missing"))).to eq(2)
+      expect(err.string).to include("can't read --files-from")
+    end
+
     it "counts a deleted room as valid" do
       FileUtils.rm_rf(File.join(split, "rooms/750"))
       expect(run("validate-files", File.join(split, "rooms/750/room.json"))).to eq(0)
