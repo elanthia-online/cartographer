@@ -104,3 +104,7 @@ with lich-5; see `bin/sync-lockfile` in `elanthia-online/.github`.
 
 Releases are cut by release-please from conventional commit titles. Each release attaches the
 built gem.
+
+## License
+
+BSD 3-Clause, the same as lich-5. See [LICENSE](LICENSE).
