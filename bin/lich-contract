@@ -1,0 +1,118 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Check cartographer's canonical form against lich-5's own Room#to_json.
+#
+#   bin/lich-contract LICH_DIR GAME [MAPDB...]
+#
+# LICH_DIR is a lich-5 checkout; GAME is gs or dr (each game's map file
+# defines its own Map class, so run once per game). Two checks:
+#
+# 1. The keys: the fields Lich's Room#to_json writes, in order, and the
+#    game's json_extra_fields, read from the source with Prism, must equal
+#    Room::KEYS and Game::EXTRA_KEYS. A field lich-5 adds fails here before
+#    `;depot` meets it.
+# 2. The bytes: Lich's real serializer and Room.dump must produce identical
+#    text for hand-made edge cases and for every room in each MAPDB given.
+#
+# Lich's map code needs nothing from a running Lich to serialize, so it is
+# loaded directly. Exit status 0 when both match, 1 otherwise.
+
+require "json"
+require "prism"
+require_relative "../lib/elanthia/cartographer"
+
+lich_dir, game, *maps = ARGV
+abort "usage: bin/lich-contract LICH_DIR gs|dr [MAPDB...]" unless lich_dir && %w[gs dr].include?(game)
+
+C = Elanthia::Cartographer
+failures = []
+
+# --- 1. keys --------------------------------------------------------------
+
+# Keys of the hash literal a method builds, in source order.
+def hash_keys(file, method_name, local = nil)
+  defs = []
+  queue = [Prism.parse_file(file).value]
+  until queue.empty?
+    node = queue.shift
+    defs << node if node.is_a?(Prism::DefNode) && node.name == method_name
+    queue.concat(node.compact_child_nodes)
+  end
+  defs.each do |defn|
+    queue = [defn.body]
+    until queue.empty?
+      node = queue.shift
+      next unless node
+
+      hash = if local
+               node.value if node.is_a?(Prism::LocalVariableWriteNode) && node.name == local && node.value.is_a?(Prism::HashNode)
+             elsif node.is_a?(Prism::HashNode)
+               node
+             end
+      return hash.elements.map { |el| el.key.unescaped } if hash
+
+      queue.concat(node.compact_child_nodes)
+    end
+  end
+  nil
+end
+
+base_file = File.join(lich_dir, "lib/common/map/map_base.rb")
+game_file = File.join(lich_dir, "lib/common/map/map_#{game}.rb")
+lich_keys = hash_keys(base_file, :to_json, :mapjson)
+failures << "could not find the mapjson hash in Room#to_json (#{base_file})" unless lich_keys
+lich_extra = hash_keys(game_file, :json_extra_fields) || []
+if lich_keys && lich_keys != C::Room::KEYS
+  failures << "Room#to_json keys differ:\n  lich-5:       #{lich_keys.join(" ")}\n  cartographer: #{C::Room::KEYS.join(" ")}"
+end
+if lich_extra != C::Game::EXTRA_KEYS.fetch(game.to_sym)
+  failures << "#{game} json_extra_fields differ: lich-5 #{lich_extra.inspect}, cartographer #{C::Game::EXTRA_KEYS[game.to_sym].inspect}"
+end
+
+# --- 2. bytes -------------------------------------------------------------
+
+require File.join(lich_dir, "lib/common/class_exts/stringproc.rb")
+require base_file
+require game_file
+LichMap = Lich::Common::Map
+LichStringProc = Lich::Common::StringProc
+
+def lich_dump(room)
+  room = room.dup
+  %w[wayto timeto].each do |kind|
+    next unless room[kind].is_a?(Hash)
+
+    room[kind] = room[kind].transform_values { |v| C::StringProc.proc?(v) ? LichStringProc.new(v.delete_prefix(";e ")) : v }
+  end
+  LichMap.room_from_json(room).to_json
+end
+
+edge_cases = [
+  { "id" => 1, "wayto" => { "10" => "north", "9" => "south", "100" => ";e move 'go gate'  " },
+    "timeto" => { "100" => ";e 0.2", "9" => 0.2, "10" => 2 } },
+  { "id" => 2, "title" => ["T"], "description" => [], "paths" => nil, "location" => false,
+    "wayto" => {}, "timeto" => {}, "tags" => %w[beta Alpha alpha Gamma], "uid" => [5, 1],
+    "image" => "x.png", "image_coords" => [1, 2.5, 3, 4], "check_location" => false, "unique_loot" => ["gem"] },
+  { "id" => 3, "climate" => "temperate", "terrain" => "rough", "wayto" => { "1" => nil }, "timeto" => { "1" => nil } }
+]
+edge_cases << { "id" => 4, "wayto" => {}, "timeto" => {}, "genie_id" => "12", "genie_zone" => "1", "genie_pos" => [1, 2, 0] } if game == "dr"
+
+check = lambda do |label, rooms|
+  bad = rooms.reject { |room| lich_dump(room) == C::Room.dump(room) }
+  bad.first(3).each do |room|
+    failures << "#{label}: room #{room["id"]} differs\n  lich-5:       #{lich_dump(room)[0, 300].inspect}\n  cartographer: #{C::Room.dump(room)[0, 300].inspect}"
+  end
+  failures << "#{label}: #{bad.size} of #{rooms.size} rooms differ" unless bad.empty?
+  puts "#{label}: #{rooms.size - bad.size} of #{rooms.size} rooms identical"
+end
+
+check.call("edge cases", edge_cases)
+maps.each { |path| check.call(path, C::Mapdb.read(path)) }
+
+if failures.empty?
+  puts "#{game}: cartographer matches lich-5's Room#to_json"
+  exit 0
+end
+warn failures
+exit 1

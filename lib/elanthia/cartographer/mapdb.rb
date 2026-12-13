@@ -19,7 +19,7 @@ module Elanthia
 
         rooms.each_with_index do |room, i|
           raise FormatError, "entry #{i} is not an object" unless room.is_a?(Hash)
-          raise FormatError, "entry #{i} has no integer id: #{room["id"].inspect}" unless room["id"].is_a?(Integer)
+          raise FormatError, "entry #{i}: id must be a non-negative integer, got #{room["id"].inspect}" unless room["id"].is_a?(Integer) && room["id"] >= 0
         end
         ids = rooms.map { |room| room["id"] }
         dupes = ids.tally.select { |_id, n| n > 1 }.keys

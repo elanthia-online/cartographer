@@ -23,7 +23,7 @@ RSpec.describe Elanthia::Cartographer::Mapdb do
     end
 
     it "rejects a room without an integer id" do
-      expect { described_class.parse('[{"id": "3"}]') }.to raise_error(described_class::FormatError, /no integer id/)
+      expect { described_class.parse('[{"id": "3"}]') }.to raise_error(described_class::FormatError, /must be a non-negative integer/)
     end
 
     it "rejects duplicate ids" do

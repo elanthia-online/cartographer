@@ -36,6 +36,11 @@ RSpec.describe Elanthia::Cartographer::CLI do
     expect(err.string).to include("--output is required")
   end
 
+  it "exits 2 for an unknown game" do
+    expect(run("validate", "--game", "xx", "-i", fixture("gs-sample.json"))).to eq(2)
+    expect(err.string).to include("invalid argument: --game xx")
+  end
+
   it "prints a command's help" do
     expect(run("build", "--help")).to eq(0)
     expect(out.string).to include("--userland")
@@ -128,11 +133,38 @@ RSpec.describe Elanthia::Cartographer::CLI do
       expect(run("validate-files", "--json", path)).to eq(1)
       errors = JSON.parse(out.string)["errors"]
       expect(errors.map { |e| e["error"] }).to include(
-        a_string_matching(/wayto leads to missing rooms: 99999/),
-        a_string_matching(/wayto without timeto: 99999/),
+        "wayto leads to missing room 99999",
+        "wayto to 99999 has no timeto",
         "rooms/750/room.json: not in canonical form"
       )
       expect(errors.first).to include("file" => path, "id" => 750)
+    end
+
+    it "fails deleting a room that another room still leads to" do
+      own = File.join(tmpdir, "own")
+      Elanthia::Cartographer::Tree.write([room(4, wayto: { "5" => "go arch" }, timeto: { "5" => 0.2 }),
+                                          room(5, wayto: { "4" => "out" }, timeto: { "4" => 0.2 })], own)
+      FileUtils.rm_rf(File.join(own, "rooms/5"))
+      expect(run("validate-files", "--json", File.join(own, "rooms/5/room.json"))).to eq(1)
+      result = JSON.parse(out.string)
+      expect(result["validFiles"]).to eq(0)
+      expect(result["errors"]).to eq([{ "file" => File.join(own, "rooms/4/room.json"), "id" => 4,
+                                        "error" => "wayto leads to missing room 5 (deleted by this change)" }])
+    end
+
+    it "with --base, passes an edit to a room that already had a problem" do
+      base = File.join(tmpdir, "base")
+      head = File.join(tmpdir, "head")
+      rooms = [room(4, wayto: { "5" => "go arch", "6" => "north" }, timeto: { "5" => 0.2 }),
+               room(5, wayto: { "4" => "out" }, timeto: { "4" => 0.2 }), room(6, wayto: { "4" => "s" }, timeto: { "4" => 0.2 })]
+      Elanthia::Cartographer::Tree.write(rooms, base)
+      Elanthia::Cartographer::Tree.write(rooms.map { |r| r["id"] == 4 ? r.merge("title" => ["Arch"]) : r }, head)
+      changed = File.join(head, "rooms/4/room.json")
+      expect(run("validate-files", changed)).to eq(1)
+      expect(out.string).to include("wayto to 6 has no timeto")
+      out.truncate(0)
+      out.rewind
+      expect(run("validate-files", "--base", base, changed)).to eq(0)
     end
 
     it "counts a deleted room as valid" do
@@ -152,6 +184,14 @@ RSpec.describe Elanthia::Cartographer::CLI do
     it "passes a freshly split map" do
       expect(run("check", split)).to eq(0)
       expect(out.string).to include("all rooms are canonical")
+    end
+
+    it "fails --fix when a problem can't be fixed" do
+      path = File.join(split, "rooms/0/room.json")
+      File.write(path, JSON.pretty_generate(JSON.parse(File.read(path)).merge("color" => "red")))
+      expect(run("check", "--fix", split)).to eq(1)
+      expect(out.string).to include("1 problem(s) remain")
+      expect(out.string).not_to include("fixed")
     end
 
     it "fails on a non-canonical file and fixes it with --fix" do

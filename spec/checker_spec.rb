@@ -49,6 +49,15 @@ RSpec.describe Elanthia::Cartographer::Checker do
     expect(problems).to eq(["rooms/1/room.json: room 1: unknown keys color"])
   end
 
+  it "reports a StringProc file that is a symlink" do
+    outside = File.join(tmpdir, "outside.rb")
+    File.write(outside, "move 'go gate'\n")
+    path = File.join(tmpdir, "rooms/3/wayto/stringproc-4.rb")
+    File.delete(path)
+    File.symlink(outside, path)
+    expect(problems).to eq(["rooms/3/room.json: wayto[4] refers to rooms/3/wayto/stringproc-4.rb, but rooms/3/wayto/stringproc-4.rb is a symlink; a map may not contain symlinks"])
+  end
+
   it "fixes what it can and is clean afterwards" do
     File.write(File.join(tmpdir, "rooms/1/room.json"), JSON.generate(room(1)))
     File.write(File.join(tmpdir, "rooms/3/wayto/stringproc-9.rb"), "x\n")

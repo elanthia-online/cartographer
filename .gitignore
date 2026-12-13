@@ -6,3 +6,4 @@
 *.gem
 .rspec_status
 mapdb-*.json
+/lich-5/

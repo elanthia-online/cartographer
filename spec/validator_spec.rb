@@ -80,4 +80,55 @@ RSpec.describe Elanthia::Cartographer::Validator do
       expect(issues(messy, ids: [2]).map(&:message)).to eq(["uid 77 is also on room 1"])
     end
   end
+
+  describe "ids" do
+    it "accepts room ids given as strings" do
+      bad = [pair.first.merge("wayto" => { "2" => 5 }), pair.last]
+      expect(errors(bad, ids: ["1"])).to eq(errors(bad, ids: [1]))
+      expect(errors(bad, ids: ["1"])).not_to be_empty
+    end
+
+    it "raises for something that isn't a room id instead of matching nothing" do
+      expect { issues(pair, ids: ["../1"]) }.to raise_error(ArgumentError)
+    end
+  end
+
+  describe ".introduced" do
+    let(:base) do
+      [room(4, wayto: { "5" => "go arch", "6" => "north" }, timeto: { "5" => 0.2 }),
+       room(5, wayto: { "4" => "out" }, timeto: { "4" => 0.2 }),
+       room(6, wayto: { "4" => "south" }, timeto: { "4" => 0.2 })]
+    end
+
+    def introduced(head, changed, base: nil)
+      described_class.introduced(head: head, base: base, changed: changed).map(&:message)
+    end
+
+    it "fails a room that still leads to a room the change deleted" do
+      head = base.reject { |r| r["id"] == 5 }
+      expect(introduced(head, [5])).to eq(["wayto leads to missing room 5"])
+    end
+
+    it "doesn't blame the neighbour for its other, older problems" do
+      head = base.reject { |r| r["id"] == 5 }
+      expect(introduced(head, [5])).not_to include("wayto to 6 has no timeto")
+    end
+
+    it "without a base, counts every problem on an edited room" do
+      head = base.map { |r| r["id"] == 4 ? r.merge("title" => ["Arch"]) : r }
+      expect(introduced(head, [4])).to eq(["wayto to 6 has no timeto"])
+    end
+
+    it "with a base, counts only problems the change adds" do
+      head = base.map { |r| r["id"] == 4 ? r.merge("title" => ["Arch"]) : r }
+      expect(introduced(head, [4], base: base)).to be_empty
+
+      worse = base.map { |r| r["id"] == 4 ? r.merge("wayto" => r["wayto"].merge("7" => "east")) : r }
+      expect(introduced(worse, ["4"], base: base)).to contain_exactly("wayto to 7 has no timeto", "wayto leads to missing room 7")
+    end
+
+    it "never reports unreachable rooms" do
+      expect(described_class.introduced(head: [room(9)], changed: [9]).map(&:check)).not_to include(:unreachable)
+    end
+  end
 end

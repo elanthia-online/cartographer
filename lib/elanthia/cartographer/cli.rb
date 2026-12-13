@@ -74,7 +74,7 @@ module Elanthia
       def parser(banner, opts)
         OptionParser.new do |o|
           o.banner = "Usage: cartographer #{banner}"
-          o.on("--game GAME", "gs or dr (default gs)") { |v| opts[:game] = Game.fetch(v) }
+          o.on("--game GAME", Game::ALL.map(&:to_s), "gs or dr (default gs)") { |v| opts[:game] = Game.fetch(v) }
           o.on("--dr", "same as --game dr") { opts[:game] = Game::DR }
           yield o if block_given?
           o.on("-h", "--help", "show this help") do
@@ -202,14 +202,18 @@ module Elanthia
         read_errors.empty? && errors.empty? ? 0 : 1
       end
 
-      # Validates the rooms that changed files belong to. Room checks and map
-      # checks are both errors for these rooms (map checks across the whole map
-      # are only warnings; see Validator), and canonical form is checked too.
+      # Validates the rooms that changed files belong to, the check a map pull
+      # request gets. Rooms the change adds or edits must pass every check,
+      # including canonical form; rooms that still lead to a room the change
+      # deletes fail with a dangling wayto. With --base (the same split map
+      # before the change), problems those rooms already had there don't
+      # count, so a mapper isn't blocked by debt they didn't create.
       # The JSON output keeps the TypeScript cartographer's shape
       # ({validFiles, errors: [{file, id, title, error}], files}) so existing
-      # PR comment scripts keep working.
+      # PR comment scripts keep working; validFiles counts changed rooms.
       def cmd_validate_files(argv)
-        opts = parse(argv, "validate-files [--dr] [--json] FILE...") do |o, h|
+        opts = parse(argv, "validate-files [--dr] [--base DIR] [--json] FILE...") do |o, h|
+          o.on("--base DIR", "the split map before the change; only new problems count") { |v| h[:base] = v }
           o.on("--json", "print the result as JSON") { h[:json] = true }
         end
         return 0 unless opts
@@ -226,38 +230,11 @@ module Elanthia
             errors << { file: file, error: "not inside a split map (expected <root>/rooms/<id>/...)" }
           end
         end
+        raise UsageError, "--base needs every file to be in one split map" if opts[:base] && by_root.size > 1
 
         valid = 0
         by_root.each do |root, rooms_files|
-          rooms, = Tree.read(root)
-          by_id = rooms.to_h { |room| [room["id"], room] }
-          validator = Validator.new(rooms, game: opts[:game])
-          checker = Checker.new(root)
-          rooms_files.each do |id, changed|
-            file = changed.find { |f| f.end_with?(Tree::ROOM_FILE) } || changed.first
-            room_errors = []
-            if by_id[id]
-              room_errors.concat(validator.issues(ids: [id], strict: true).select(&:error?).map(&:message))
-              room_errors.concat(checker.problems(ids: [id]).map(&:to_s))
-            elsif File.exist?(File.join(root, Tree::ROOMS_DIR, id.to_s))
-              begin
-                Tree.read_room(root, id)
-              rescue Tree::ReadError => e
-                room_errors << e.message
-              end
-            else
-              # The change deleted this room; whatever led to it is checked as a
-              # dangling wayto on the rooms that still exist.
-              valid += 1
-              next
-            end
-            if room_errors.empty?
-              valid += 1
-            else
-              title = Array(by_id.dig(id, "title")).first
-              room_errors.each { |message| errors << { file: file, id: id, title: title, error: message }.compact }
-            end
-          end
+          valid += validate_changed_rooms(root, rooms_files, opts, errors)
         end
 
         result = { validFiles: valid, errors: errors, files: files }
@@ -270,6 +247,40 @@ module Elanthia
         errors.empty? ? 0 : 1
       end
 
+      # @return [Integer] how many of the changed rooms passed
+      def validate_changed_rooms(root, rooms_files, opts, errors)
+        head, read_errors = Tree.read(root)
+        unreadable = read_errors.to_h { |e| [locate(e.path)&.last, e] }
+        base = (Tree.read(opts[:base]).first if opts[:base])
+        changed = rooms_files.keys - unreadable.keys
+        by_id = head.to_h { |room| [room["id"], room] }
+        file_for = lambda do |id|
+          rooms_files[id]&.find { |f| f.end_with?(Tree::ROOM_FILE) } || rooms_files[id]&.first ||
+            File.join(root, Tree.room_path(id))
+        end
+        failed = {}
+        report = lambda do |id, message, blame: id|
+          failed[blame] = true
+          errors << { file: file_for.call(id), id: id, title: Array(by_id.dig(id, "title")).first, error: message }.compact
+        end
+
+        rooms_files.each_key do |id|
+          report.call(id, unreadable[id].message) if unreadable[id]
+        end
+        Validator.introduced(head: head, base: base, changed: changed, game: opts[:game]).select(&:error?).each do |issue|
+          if rooms_files.key?(issue.id)
+            report.call(issue.id, issue.message)
+          else
+            report.call(issue.id, "#{issue.message} (deleted by this change)", blame: Integer(issue.detail, 10))
+          end
+        end
+        checker = Checker.new(root)
+        changed.select { |id| by_id.key?(id) }.each do |id|
+          checker.problems(ids: [id]).each { |problem| report.call(id, problem.to_s) }
+        end
+        rooms_files.keys.count { |id| !failed[id] }
+      end
+
       def cmd_check(argv)
         opts = parse(argv, "check DIR [--fix] [--json]") do |o, h|
           o.on("--fix", "rewrite rooms that aren't canonical") { h[:fix] = true }
@@ -278,15 +289,19 @@ module Elanthia
         return 0 unless opts
         raise UsageError, "give exactly one directory" unless argv.size == 1
 
-        problems = Checker.new(argv.first).problems(fix: opts[:fix])
+        checker = Checker.new(argv.first)
+        problems = checker.problems(fix: opts[:fix])
+        # Some problems can't be fixed (an unreadable room, an unknown key, a
+        # symlink), so after fixing, check again and fail on what is left.
+        remaining = opts[:fix] && !problems.empty? ? checker.problems : problems
         if opts[:json]
-          @out.puts(JSON.pretty_generate(problems: problems.map(&:to_h), fixed: opts[:fix] ? true : false))
+          @out.puts(JSON.pretty_generate(problems: remaining.map(&:to_h), fixed: opts[:fix] ? problems.size - remaining.size : 0))
         else
-          problems.each { |p| @out.puts(p) }
-          verb = opts[:fix] ? "fixed" : "found"
-          @out.puts(problems.empty? ? "all rooms are canonical" : "#{verb} #{problems.size} problem(s)")
+          remaining.each { |p| @out.puts(p) }
+          @out.puts("fixed #{problems.size - remaining.size} problem(s)") if opts[:fix] && remaining.size < problems.size
+          @out.puts(remaining.empty? ? "all rooms are canonical" : "#{remaining.size} problem(s) remain")
         end
-        problems.empty? || opts[:fix] ? 0 : 1
+        remaining.empty? ? 0 : 1
       end
 
       def cmd_roundtrip(argv)

@@ -108,6 +108,52 @@ RSpec.describe Elanthia::Cartographer::Tree do
     end
   end
 
+  describe "unsafe room ids" do
+    it "refuses a room id that would name a path outside the map" do
+      expect { described_class.files({ "id" => "../../x", "wayto" => {}, "timeto" => {} }) }
+        .to raise_error(described_class::UnsafePathError, /not a room id/)
+      expect { described_class.write([{ "id" => "../../x", "wayto" => {}, "timeto" => {} }], tmpdir) }
+        .to raise_error(described_class::UnsafePathError)
+      expect(Dir.glob(File.join(File.dirname(tmpdir), "x"))).to be_empty
+    end
+
+    it "refuses a negative id rather than writing a room it can't read back" do
+      expect { described_class.files(room(-5)) }.to raise_error(described_class::UnsafePathError)
+    end
+  end
+
+  describe "symlinks" do
+    let(:outside) { File.join(tmpdir, "outside.rb") }
+    let(:root) { File.join(tmpdir, "map") }
+
+    before do
+      File.write(outside, "secret\n")
+      described_class.write([room(3, wayto: { "4" => ";e go" }, timeto: { "4" => 0.2 })], root)
+    end
+
+    it "won't read a StringProc file that is a symlink" do
+      proc_file = File.join(root, "rooms/3/wayto/stringproc-4.rb")
+      File.delete(proc_file)
+      File.symlink(outside, proc_file)
+      expect { described_class.read_room(root, 3) }
+        .to raise_error(described_class::ReadError, %r{rooms/3/wayto/stringproc-4.rb is a symlink})
+    end
+
+    it "won't read a room whose directory is a symlink" do
+      FileUtils.mv(File.join(root, "rooms/3"), File.join(tmpdir, "elsewhere"))
+      File.symlink(File.join(tmpdir, "elsewhere"), File.join(root, "rooms/3"))
+      expect { described_class.read_room(root, 3) }.to raise_error(described_class::ReadError, %r{rooms/3 is a symlink})
+    end
+
+    it "won't write through a symlink" do
+      room_file = File.join(root, "rooms/3/room.json")
+      File.delete(room_file)
+      File.symlink(outside, room_file)
+      expect { described_class.write([room(3, title: ["New"])], root) }.to raise_error(described_class::UnsafePathError, /is a symlink/)
+      expect(File.read(outside)).to eq("secret\n")
+    end
+  end
+
   it "ignores directories that aren't room ids" do
     described_class.write([room(1)], tmpdir)
     FileUtils.mkdir_p(File.join(tmpdir, "rooms/007"))

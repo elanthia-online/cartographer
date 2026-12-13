@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Weekly, so a lich-5 serializer change or new data in the live maps shows
+  # up even when nothing here changes.
+  schedule:
+    - cron: "23 13 * * 1"
 
 permissions:
   contents: read
@@ -22,6 +26,8 @@ jobs:
   # The acceptance test: split each game's current map and build it back, which
   # must reproduce the file byte for byte, then validate it. The specs cover the
   # same paths with small fixtures; this catches anything new in the real data.
+  # Then check the canonical form against lich-5's own Room#to_json (on main,
+  # so a change there fails here before ;depot meets it).
   real-maps:
     name: real maps (${{ matrix.game }})
     runs-on: ubuntu-latest
@@ -46,6 +52,17 @@ jobs:
         env:
           GAME: ${{ matrix.game }}
         run: bundle exec exe/cartographer validate --game "$GAME" -i "mapdb-$GAME.json"
+      - name: Check out lich-5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: elanthia-online/lich-5
+          ref: main
+          path: lich-5
+          persist-credentials: false
+      - name: Match lich-5's Room#to_json
+        env:
+          GAME: ${{ matrix.game }}
+        run: bundle exec bin/lich-contract lich-5 "$GAME" "spec/fixtures/$GAME-sample.json" "mapdb-$GAME.json"
 
   ci-gate:
     name: ci-gate

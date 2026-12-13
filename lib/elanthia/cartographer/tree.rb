@@ -31,6 +31,11 @@ module Elanthia
         end
       end
 
+      # Raised instead of reading or writing through an unsafe path: a room id
+      # that isn't one (so "../../x" can't name a directory), or a symlink
+      # anywhere inside the map, which could point outside it.
+      class UnsafePathError < Error; end
+
       # Every file one room splits into. Pure: no disk access, so `;depot` can use
       # it to build a commit through the GitHub API.
       # @param room [Hash] a room with inline StringProcs
@@ -52,8 +57,12 @@ module Elanthia
         { room_path(id) => "#{Room.dump(stored)}\n" }.merge(out)
       end
 
+      # @param id [Integer, String] a room id; anything else raises
       # @return [String] e.g. "rooms/123/room.json"
+      # @raise [UnsafePathError]
       def self.room_path(id)
+        raise UnsafePathError, "#{id.inspect} is not a room id" unless StringProc::ROOM_ID.match?(id.to_s)
+
         "#{ROOMS_DIR}/#{id}/#{ROOM_FILE}"
       end
 
@@ -65,7 +74,9 @@ module Elanthia
       #   deletions
       # @return [Hash{Symbol => Integer}] :created, :updated, :unchanged, :deleted
       #   counts of rooms
+      # @raise [UnsafePathError] for a symlink inside the map
       def self.write(rooms, root, prune: true)
+        refuse_symlink!(root, ROOMS_DIR) if prune
         stats = { created: 0, updated: 0, unchanged: 0, deleted: 0 }
         ids = {}
         rooms.each do |room|
@@ -83,7 +94,7 @@ module Elanthia
         existed = Dir.exist?(dir)
         changed = false
         files.each do |rel, contents|
-          changed = true if write_if_changed(File.join(root, rel), contents)
+          changed = true if write_if_changed(root, rel, contents)
         end
         if prune && existed
           expected = files.keys.to_h { |rel| [File.join(root, rel), true] }
@@ -130,7 +141,12 @@ module Elanthia
       # @return [Hash]
       # @raise [ReadError]
       def self.read_room(root, id)
-        path = File.join(root, room_path(id))
+        rel = room_path(id)
+        path = File.join(root, rel)
+        if (link = symlink_in(root, rel))
+          raise ReadError.new(path, "#{link} is a symlink; a map may not contain symlinks")
+        end
+
         room = parse_room_file(path)
         raise ReadError.new(path, "id #{room["id"].inspect} does not match its directory") unless room["id"].to_s == id.to_s
 
@@ -180,14 +196,21 @@ module Elanthia
       private_class_method :inline_procs
 
       def self.read_proc(root, kind, id, to, path)
-        File.read(File.join(root, StringProc.path(kind, id, to)), mode: "r:UTF-8")
+        rel = StringProc.path(kind, id, to)
+        if (link = symlink_in(root, rel))
+          raise ReadError.new(path, "#{kind}[#{to}] refers to #{rel}, but #{link} is a symlink; a map may not contain symlinks")
+        end
+
+        File.read(File.join(root, rel), mode: "r:UTF-8")
       rescue SystemCallError
         raise ReadError.new(path, "#{kind}[#{to}] refers to #{StringProc.path(kind, id, to)}, which is missing")
       end
       private_class_method :read_proc
 
       # @return [Boolean] whether the file was written
-      def self.write_if_changed(path, contents)
+      def self.write_if_changed(root, rel, contents)
+        refuse_symlink!(root, rel)
+        path = File.join(root, rel)
         return false if File.file?(path) && File.binread(path) == contents.b
 
         FileUtils.mkdir_p(File.dirname(path))
@@ -195,6 +218,24 @@ module Elanthia
         true
       end
       private_class_method :write_if_changed
+
+      # The first path component under root (rel itself included) that is a
+      # symlink, or nil. Components that don't exist yet are fine.
+      # @return [String, nil] relative path of the symlink
+      def self.symlink_in(root, rel)
+        parts = rel.split("/")
+        parts.each_index do |i|
+          sub = parts[0..i].join("/")
+          return sub if File.symlink?(File.join(root, sub))
+        end
+        nil
+      end
+
+      def self.refuse_symlink!(root, rel)
+        link = symlink_in(root, rel)
+        raise UnsafePathError, "#{File.join(root, link)} is a symlink; refusing to write through it" if link
+      end
+      private_class_method :refuse_symlink!
 
       def self.prune_rooms(root, keep)
         dir = File.join(root, ROOMS_DIR)
