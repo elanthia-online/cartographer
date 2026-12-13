@@ -1,0 +1,451 @@
+[{
+  "id": 0,
+  "title": [
+    "[Moonglae Inn, Atrium]"
+  ],
+  "description": [
+    "A skylight two stories above allows natural light to flood this room, giving it the feel of an outdoor cafe.  Set into the grey marble pillars surrounding the atrium are metal planters filled with a variety of flowers, plants, and hanging vines.  A burbling fountain in the center of the room makes the illusion complete.  Overhead, a row of black granite pillars surrounds the upper cloister, with a gallery of stained glass windows hanging between them."
+  ],
+  "paths": [
+    "Obvious exits: north, northeast, east, southeast, south, southwest, west, northwest"
+  ],
+  "location": "the Moonglae Inn",
+  "climate": "none",
+  "terrain": "none",
+  "wayto": {
+    "1": ";e table = \"Cat's Paw\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/",
+    "2": ";e table = \"hammer\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/",
+    "3": ";e table = \"guardian\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/",
+    "147": ";e table = \"Jastev's Crystal\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/",
+    "148": ";e table = \"mistress\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/",
+    "202": ";e table = \"wagon\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/",
+    "595": ";e table = \"gryphon\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/",
+    "631": ";e table = \"rat\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/",
+    "632": ";e table = \"jackal\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/",
+    "633": ";e table = \"lady\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/",
+    "687": ";e table = \"Grandfather's Eye\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/",
+    "688": ";e table = \"gates\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/",
+    "689": ";e table = \"ur-daemon\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/",
+    "1628": "west",
+    "1629": "northwest",
+    "1630": "northeast",
+    "1631": "southeast",
+    "1632": "southwest",
+    "13353": "east",
+    "15652": "south",
+    "15653": "north",
+    "27048": ";e table = \"arachne\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/",
+    "27049": ";e table = \"bat\"; fput \"go #{table} table\" if dothistimeout(\"go #{table} table\", 25, /You (?:and your group )?head over to|waves.*you.*(?:invites|inviting) you(?: and your group)? to (?:join|come sit at)/) =~ /inviting you|invites you/"
+  },
+  "timeto": {
+    "1": 0.2,
+    "2": 0.2,
+    "3": 0.2,
+    "147": 0.2,
+    "148": 0.2,
+    "202": 0.2,
+    "595": 0.2,
+    "631": 0.2,
+    "632": 0.2,
+    "633": 0.2,
+    "687": 0.2,
+    "688": 0.2,
+    "689": 0.2,
+    "1628": 0.2,
+    "1629": 0.2,
+    "1630": 0.2,
+    "1631": 0.2,
+    "1632": 0.2,
+    "13353": 0.2,
+    "15652": 0.2,
+    "15653": 0.2,
+    "27048": 0.2,
+    "27049": 0.2
+  },
+  "tags": [
+    "meta:forage-sensed",
+    "meta:forage-sensed:night:2022-11",
+    "no forageables",
+    "table"
+  ],
+  "uid": [
+    13107012
+  ]
+},{
+  "id": 7,
+  "title": [
+    "[Ta'Illistim, BriarStone Court]"
+  ],
+  "description": [
+    "The stonework tracery rosette windows of the Moonglae Inn sparkle in the light, casting tiny rainbows of shimmering hues across the puddles of water accumulated amongst the cobblestones of the court.  The building's mica-flecked granite exterior, worn smooth with age and elements, stands testament to the city's rich and storied history.",
+    "The stonework tracery rosette windows of the Moonglae Inn sparkle in the starlight, casting tiny rainbows of shimmering hues from off their stained glass panes.",
+    "The stonework tracery rosette windows of the Moonglae Inn sparkle in the light, casting tiny rainbows of shimmering hues from off their stained glass panes.  Surrounding the colorful windows, the building's silvery blue granite exterior is worn smooth from age and the elements.  Against the clean, new looking marbles of the structures nearby, the Inn shows its years."
+  ],
+  "paths": [
+    "Obvious paths: north, northeast, southwest, northwest"
+  ],
+  "location": "Ta'Illistim",
+  "climate": "temperate",
+  "terrain": "hard, flat",
+  "wayto": {
+    "6": "go inn",
+    "8": "northeast",
+    "155": "north",
+    "196": "southwest",
+    "208": "northwest",
+    "3668": ";e worn = !GameObj[UserVars.mapdb_fwi_trinket].nil?;\nreturn_to_container_id = nil;\nflip_tags = !Script.current.want_downstream_xml;\nstatus_tags if flip_tags;\nunless worn then;\n  refill_hands = (!GameObj.left_hand.id.nil? and !GameObj.right_hand.id.nil?);\n  empty_hand if refill_hands;\n  trinket_pattern = /#{UserVars.mapdb_fwi_trinket.split(' ').join('.*')}/;\n  trinket_get_pattern = /You.*?#{UserVars.mapdb_fwi_trinket.split(' ').join('.*')}/;\n  link_pattern = /<a exist=\"(?<exist>-?\\d+)\" noun=\"(?<noun>[^\"]+)\">(?<name>[^<]+)<\\/a>/;\n  get_result = dothistimeout \"get my #{UserVars.mapdb_fwi_trinket}\", 5, Regexp.union(trinket_get_pattern,/^Get what/);\n  (status_tags if flip_tags;fail \"could not find your fwi trinket: #{UserVars.mapdb_fwi_trinket.inspect}\") if GameObj[UserVars.mapdb_fwi_trinket].nil? or get_result =~ /Get what/;\n  return_to_container_id = get_result.split('</inv>').last.scan(link_pattern).find{|exist,noun,name| !name.match(trinket_pattern)}.first;\nend;\nUserVars.mapdb_fwi_return_room = (Map.current.location =~ /Isle of Four Winds|Mist Harbor/ ? nil : Map.current.id);\nturn_result = dothistimeout \"turn ##{GameObj[UserVars.mapdb_fwi_trinket].id}\", 5, /You get the feeling|<nav rm=/;\nstatus_tags if flip_tags;\nunless worn then;\n  if return_to_container_id.nil?;\n    fput \"stow ##{GameObj[UserVars.mapdb_fwi_trinket].id}\";\n  else;\n    fput \"put ##{GameObj[UserVars.mapdb_fwi_trinket].id} in ##{return_to_container_id}\";\n  end;\n  fill_hands if refill_hands;\nend;\n$go2_restart=true;\n",
+    "26905": ";e 2.times{fput \"event transport duskruin\"};UserVars.mapdb_duskruin_origin = 7;",
+    "30714": ";e true",
+    "31558": ";e 2.times{fput \"event transport ebon gate\"};UserVars.mapdb_ebon_gate_origin = 7;"
+  },
+  "timeto": {
+    "6": 0.2,
+    "8": 0.2,
+    "155": 0.2,
+    "196": 0.2,
+    "208": 0.2,
+    "3668": ";e (!UserVars.mapdb_fwi_trinket.nil? and !UserVars.mapdb_fwi_trinket.empty?) ? 15.0 : nil;",
+    "26905": 2400,
+    "30714": ";e UserVars.mapdb_use_urchins == true and !UserVars.mapdb_urchins_expire.nil? and Time.now.to_i < UserVars.mapdb_urchins_expire and !hidden? and !invisible? ? 0.1 : nil;",
+    "31558": ";e Time.now.month == 10 ? 2400 : nil"
+  },
+  "image": "en-ta_illistim-new.jpg",
+  "image_coords": [
+    529,
+    450,
+    551,
+    475
+  ],
+  "tags": [
+    "meta:forage-sensed",
+    "meta:forage-sensed:day:2026-08",
+    "meta:forage-sensed:night:2022-11",
+    "meta:fwi:teleport",
+    "meta:teleport",
+    "stalk of bluebells",
+    "urchin guide moonglae",
+    "urchin-access",
+    "wild sage"
+  ],
+  "uid": [
+    13101017
+  ]
+},{
+  "id": 387,
+  "title": [
+    "[Moot Hall, Great Lobby]"
+  ],
+  "description": [
+    "This is the great lobby of the Moot Hall.  Hushed voices discussing urgent town matters echo off the high ceiling.  The walls are draped in rich tapestries framing niches that hold marble busts of local dignitaries.  Ahead of you is a double door, and to your left, a mahogany door bearing a silver plaque.",
+    "The great lobby is quite spacious, with an oak bannister wrapping around a staircase leading to the second story of Moot Hall.  The wall are draped in rich tapestries framing niches that hold marble busts of local dignitaries.  To the north is a double door, and to the west, a mahogany door bearing a silver plaque.  A carpeted pathway leads toward the Debt Collector's Office."
+  ],
+  "paths": [
+    "Obvious exits: east, out",
+    "Obvious exits: east, south, out",
+    "Obvious exits: north, east, south, out"
+  ],
+  "location": "Wehnimer's Landing",
+  "wayto": {
+    "229": "out",
+    "388": "east",
+    "395": "go staircase",
+    "7564": "go double door",
+    "7969": "go office",
+    "7972": "go mahogany door",
+    "19275": "south",
+    "21367": "north",
+    "30708": ";e true"
+  },
+  "timeto": {
+    "229": 0.2,
+    "388": 0.2,
+    "395": 0.2,
+    "7564": 0.2,
+    "7969": 0.2,
+    "7972": 0.2,
+    "19275": 0.2,
+    "21367": 0.2,
+    "30708": ";e Map[7].timeto['30714'].call;"
+  },
+  "image": "wl-moot_hall-1486755929.png",
+  "image_coords": [
+    533,
+    1120,
+    674,
+    1179
+  ],
+  "tags": [
+    "fire lily",
+    "meta:forage-sensed",
+    "meta:forage-sensed:night:2026-08",
+    "meta:mapcategory:Wehnimer's Landing",
+    "meta:mapname:Wehnimer's Landing - Moot Hall",
+    "meta:mapshortname:Moot Hall",
+    "meta:teleport:fwi",
+    "moothall",
+    "urchin guide moothall",
+    "urchin-access"
+  ],
+  "check_location": false,
+  "uid": [
+    2021
+  ]
+},{
+  "id": 682,
+  "title": [
+    "[Sylvarraend, Mistglin Wey]"
+  ],
+  "description": [
+    "Three paths come together in this small clearing, ringed by a small but thick stand of modwir trees.  The peaceful silence in this tiny glade is only occasionally interrupted by the forest life as birds, squirrels and other tiny creatures go about their busy lives.  A single lantern illuminates the center of the clearing, providing just enough light to navigate the trails.",
+    "Three paths come together in this small clearing, ringed by a small but thick stand of modwir trees.  The peaceful silence in this tiny glade is only occasionally interrupted by the forest life as birds, squirrels and other tiny creatures go about their busy lives.  Sunlight peeks through the leafy canopy above, spreading a dappled golden hue on all it touches."
+  ],
+  "paths": [
+    "Obvious paths: north, southeast, south, southwest"
+  ],
+  "location": "the town of Sylvarraend",
+  "climate": "temperate",
+  "terrain": "hard, flat",
+  "wayto": {
+    "681": "north",
+    "683": "southeast",
+    "10073": "southwest",
+    "23281": ";e move('go arch');UserVars.mapdb_talondown_origin = 682;",
+    "30160": "south"
+  },
+  "timeto": {
+    "681": 0.2,
+    "683": 0.2,
+    "10073": 0.2,
+    "23281": 0.4,
+    "30160": 0.2
+  },
+  "image": "en-sylvarraend-1264234799.png",
+  "image_coords": [
+    245,
+    936,
+    281,
+    972
+  ],
+  "tags": [
+    "fire lily",
+    "meta:forage-sensed",
+    "meta:forage-sensed:night:2026-08",
+    "stalk of bluebells",
+    "wild sage"
+  ],
+  "unique_loot": [
+    "twisted stone arch"
+  ],
+  "uid": [
+    13050012
+  ]
+},{
+  "id": 750,
+  "title": [
+    "[Hall of Patrons]"
+  ],
+  "description": [
+    "A tall brass candleholder stands in each corner of the room, its candle burning brightly.  In the center of the room a brass censer rests atop a small, low stand.  A meditation mat and pillow have been carefully placed in front of the censer.  Nothing else adorns the walls or floor of this room."
+  ],
+  "paths": [
+    "Obvious exits: none"
+  ],
+  "wayto": {},
+  "timeto": {},
+  "tags": [
+    "missing"
+  ]
+},{
+  "id": 1230,
+  "title": [
+    "[Vipershroud, Fallen Tree]"
+  ],
+  "description": [
+    "A huge tree, perhaps twenty-five feet in diameter, has fallen onto the path, blocking further progress.  The tree trunk is heavily covered with dark green moss and brownish yellow fungus, and the overhead canopy shows no sign of a break in the tightly woven umbrella, indicating the fallen tree has lain here for some time.  Brackish water pools underneath the trunk, adding to the steamy mist.  The narrow path continues off to the southwest."
+  ],
+  "paths": [
+    "Obvious paths: southwest"
+  ],
+  "location": "the Vipershroud",
+  "climate": "hot, damp",
+  "terrain": "deciduous forest",
+  "wayto": {
+    "1229": "southwest",
+    "30523": ";e \nbegin; \n  search_result = dothistimeout 'search', 5, /don't find anything|discover.*?crack|Round ?tim/; \n  waitrt?; \nend until search_result =~ /discover/; \nmove('go crack')\n"
+  },
+  "timeto": {
+    "1229": 0.2,
+    "30523": 10.0
+  },
+  "image": "en-trail-1264234799.png",
+  "image_coords": [
+    120,
+    755,
+    130,
+    765
+  ],
+  "tags": [
+    "acantha leaf",
+    "blackberries",
+    "bloodwood twig",
+    "blue passionflower",
+    "blue trafel mushroom",
+    "blue whortleberry",
+    "bolmara lichen",
+    "broken twig",
+    "brostheras grass",
+    "brown-skinned kiwi",
+    "calamia fruit",
+    "cherry peppers",
+    "cinnamon bark",
+    "daggerstalk mushroom",
+    "ebony twig",
+    "fiddlehead fern",
+    "flathead mushroom",
+    "fresh catnip",
+    "green pear",
+    "haphip root",
+    "meta:forage-sensed",
+    "meta:forage-sensed:day:2026-03",
+    "meta:forage-sensed:night:2026-08",
+    "murdroot",
+    "murkweed",
+    "nightbloom blossom",
+    "peppermint leaves",
+    "pothinir grass",
+    "round yuzu",
+    "slender twig",
+    "small watermelon",
+    "soft mushroom",
+    "sprig of wild lilac",
+    "sticks",
+    "striped heart mushroom",
+    "sun-wilted tea leaves",
+    "trafel mushroom",
+    "tree bark",
+    "trollear mushroom",
+    "twisted twig",
+    "white passionflower",
+    "wild chokecherry",
+    "wild gooseberry",
+    "wild rose",
+    "withered mushroom",
+    "woth flower",
+    "yellow lemon",
+    "yellow passionflower"
+  ],
+  "uid": [
+    2190012
+  ]
+},{
+  "id": 2640,
+  "title": [
+    "[Lake of Tears]"
+  ],
+  "description": [
+    "Currents roil the tepid water, with bits of debris and sand caught in a hectic dance.  Overhead, light filters down in shifting beams, which flicker at the mercy of the water's movement.  A shadowy opening creates a fissure in the rock walls, and below that, the lake descends into darkness."
+  ],
+  "paths": [
+    "Obvious exits: up, down"
+  ],
+  "location": false,
+  "wayto": {
+    "2639": ";e move 'swim up'; sleep 1; waitrt?",
+    "2641": ";e move 'swim down'; sleep 1; waitrt?",
+    "2642": ";e move 'swim opening'; sleep 1; waitrt?"
+  },
+  "timeto": {
+    "2639": 5.0,
+    "2641": 5.0,
+    "2642": 5.0
+  },
+  "image": "imt-pinefar-1264234799.png",
+  "image_coords": [
+    37,
+    246,
+    45,
+    254
+  ],
+  "tags": [
+    "meta:forage-sensed",
+    "meta:nomagic",
+    "meta:underwater"
+  ],
+  "uid": [
+    4562039
+  ]
+},{
+  "id": 3865,
+  "wayto": {},
+  "timeto": {}
+},{
+  "id": 16745,
+  "title": [
+    "[Aradhul Road, Rocky Trail]"
+  ],
+  "description": [
+    "",
+    "The high, rocky walls of the ravine loom above the trail, and a gigantic rock, dislodged from high above, blocks passage to the south.  The ravine walls widen to the north, yielding to a thick forest."
+  ],
+  "paths": [
+    "Obvious paths: north, south",
+    "Obvious paths: north"
+  ],
+  "location": "Aradhul Road",
+  "climate": "temperate",
+  "terrain": "mountainous",
+  "wayto": {
+    "16744": "north",
+    "16746": "south"
+  },
+  "timeto": {
+    "16744": 0.2,
+    "16746": null
+  },
+  "image": "en-aradhul-road-1308194332.png",
+  "image_coords": [
+    652,
+    756,
+    676,
+    777
+  ],
+  "tags": [
+    "agave heart",
+    "angelica root",
+    "bolmara lichen",
+    "cherry peppers",
+    "crimson dragonstalk",
+    "fresh catnip",
+    "hop flowers",
+    "ironfern root",
+    "juicy plum",
+    "leek",
+    "meta:forage-sensed",
+    "meta:forage-sensed:day:2026-08",
+    "meta:forage-sensed:night:2024-05",
+    "mountain dryad",
+    "peppermint leaves",
+    "pepperthorn root",
+    "red thanot berry",
+    "shallot",
+    "small apple",
+    "small watermelon",
+    "sprig of columbine",
+    "sprig of holly",
+    "sprig of ivy",
+    "sprig of larkspur",
+    "spring onion",
+    "stalk of bluebells",
+    "stalk of monkeyflower",
+    "sunburst blossom",
+    "thanot thorn",
+    "viburnum twig",
+    "wild pink geranium",
+    "wild sage",
+    "wingstem root",
+    "yellow primrose"
+  ],
+  "uid": [
+    17005027
+  ]
+}]

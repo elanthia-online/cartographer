@@ -1,0 +1,190 @@
+# frozen_string_literal: true
+
+require "stringio"
+
+RSpec.describe Cartographer::CLI do
+  let(:out) { StringIO.new }
+  let(:err) { StringIO.new }
+
+  def run(*argv) = described_class.start(argv, out: out, err: err)
+
+  let(:split) { File.join(tmpdir, "split") }
+
+  def split_sample(name = "gs-sample.json")
+    expect(run("split", "-i", fixture(name), "-o", split)).to eq(0)
+    out.truncate(0)
+    out.rewind
+  end
+
+  it "prints usage and exits 2 with no command" do
+    expect(run).to eq(2)
+    expect(out.string).to include("Usage: cartographer <command>")
+  end
+
+  it "exits 2 for an unknown command" do
+    expect(run("frobnicate")).to eq(2)
+    expect(err.string).to include('unknown command "frobnicate"')
+  end
+
+  it "prints its version" do
+    expect(run("--version")).to eq(0)
+    expect(out.string.strip).to eq(Cartographer::VERSION)
+  end
+
+  it "exits 2 when a required option is missing" do
+    expect(run("split", "-i", fixture("gs-sample.json"))).to eq(2)
+    expect(err.string).to include("--output is required")
+  end
+
+  it "prints a command's help" do
+    expect(run("build", "--help")).to eq(0)
+    expect(out.string).to include("--userland")
+  end
+
+  it "splits and builds back the identical file, keeping the TypeScript `git` alias" do
+    expect(run("git", "-i", fixture("gs-sample.json"), "-o", split)).to eq(0)
+    built = File.join(tmpdir, "built.json")
+    expect(run("build", "-i", split, "-o", built)).to eq(0)
+    expect(File.read(built)).to eq(File.read(fixture("gs-sample.json")))
+  end
+
+  it "refuses to split a map with keys Lich doesn't know, writing nothing" do
+    bad = File.join(tmpdir, "bad.json")
+    File.write(bad, JSON.generate([{ "id" => 1, "wayto" => {}, "timeto" => {}, "color" => "red" }]))
+    expect(run("split", "-i", bad, "-o", split)).to eq(1)
+    expect(Dir.exist?(split)).to be(false)
+  end
+
+  it "builds the userland format" do
+    split_sample
+    expect(run("build", "--userland", "-i", split, "-o", File.join(tmpdir, "ul"))).to eq(0)
+    expect(File.exist?(File.join(tmpdir, "ul/mapdb.json"))).to be(true)
+  end
+
+  it "fails a build from a map with unreadable rooms" do
+    split_sample
+    File.write(File.join(split, "rooms/0/room.json"), "{")
+    expect(run("build", "-i", split, "-o", File.join(tmpdir, "x.json"))).to eq(1)
+    expect(File.exist?(File.join(tmpdir, "x.json"))).to be(false)
+  end
+
+  describe "roundtrip" do
+    it "passes for a real database" do
+      expect(run("roundtrip", "-i", fixture("dr-sample.json"))).to eq(0)
+    end
+
+    it "fails and shows where for a file that isn't canonical" do
+      compact = File.join(tmpdir, "compact.json")
+      File.write(compact, JSON.generate(JSON.parse(File.read(fixture("dr-sample.json")))))
+      expect(run("roundtrip", "-i", compact)).to eq(1)
+      expect(out.string).to include("differs from the original at character 2")
+    end
+  end
+
+  describe "validate" do
+    it "accepts a real map file with warnings only" do
+      expect(run("validate", "--dr", "-i", fixture("dr-sample.json"))).to eq(0)
+      expect(out.string).to match(/validated 4 rooms: 0 errors, \d+ warnings/)
+    end
+
+    it "fails in strict mode on the same map" do
+      expect(run("validate", "--dr", "--strict", "-i", fixture("dr-sample.json"))).to eq(1)
+    end
+
+    it "validates a split map and reports rooms it can't read" do
+      split_sample
+      File.write(File.join(split, "rooms/0/room.json"), "{")
+      expect(run("validate", "--json", "-i", split)).to eq(1)
+      result = JSON.parse(out.string)
+      expect(result["errors"].first["message"]).to include("rooms/0/room.json: not valid JSON")
+    end
+  end
+
+  describe "validate-files" do
+    before { split_sample }
+
+    it "passes the files of a valid, canonical room in the TypeScript JSON shape" do
+      own = File.join(tmpdir, "own")
+      Cartographer::Tree.write([room(1, wayto: { "2" => ";e move 'north'" }, timeto: { "2" => 0.2 }),
+                                room(2, wayto: { "1" => "south" }, timeto: { "1" => 0.2 })], own)
+      files = [File.join(own, "rooms/1/room.json"), File.join(own, "rooms/1/wayto/stringproc-2.rb")]
+      expect(run("validate-files", "--json", *files)).to eq(0)
+      expect(JSON.parse(out.string)).to eq("validFiles" => 1, "errors" => [], "files" => files)
+    end
+
+    it "reports map-check errors and non-canonical files for the changed room" do
+      path = File.join(split, "rooms/750/room.json")
+      data = JSON.parse(File.read(path))
+      data["wayto"] = { "99999" => "north" }
+      File.write(path, JSON.generate(data))
+      expect(run("validate-files", "--json", path)).to eq(1)
+      errors = JSON.parse(out.string)["errors"]
+      expect(errors.map { |e| e["error"] }).to include(
+        a_string_matching(/wayto leads to missing rooms: 99999/),
+        a_string_matching(/wayto without timeto: 99999/),
+        "rooms/750/room.json: not in canonical form"
+      )
+      expect(errors.first).to include("file" => path, "id" => 750)
+    end
+
+    it "counts a deleted room as valid" do
+      FileUtils.rm_rf(File.join(split, "rooms/750"))
+      expect(run("validate-files", File.join(split, "rooms/750/room.json"))).to eq(0)
+    end
+
+    it "rejects files outside a split map" do
+      expect(run("validate-files", "--json", fixture("gs-sample.json"))).to eq(1)
+      expect(JSON.parse(out.string)["errors"].first["error"]).to include("not inside a split map")
+    end
+  end
+
+  describe "check" do
+    before { split_sample }
+
+    it "passes a freshly split map" do
+      expect(run("check", split)).to eq(0)
+      expect(out.string).to include("all rooms are canonical")
+    end
+
+    it "fails on a non-canonical file and fixes it with --fix" do
+      path = File.join(split, "rooms/0/room.json")
+      File.write(path, JSON.generate(JSON.parse(File.read(path))))
+      expect(run("check", split)).to eq(1)
+      expect(run("check", "--fix", split)).to eq(0)
+      expect(run("check", split)).to eq(0)
+    end
+  end
+
+  describe "download" do
+    it "writes the map only after checking it is one" do
+      ok = Net::HTTPOK.new("1.1", "200", "OK")
+      allow(ok).to receive(:body).and_return(File.read(fixture("dr-sample.json")))
+      allow(Net::HTTP).to receive(:get_response).and_return(ok)
+      path = File.join(tmpdir, "dl.json")
+      expect(run("download", "--dr", "-o", path)).to eq(0)
+      expect(Net::HTTP).to have_received(:get_response).with(URI(Cartographer::Game::DOWNLOAD_URLS[:dr]))
+      expect(File.read(path)).to eq(File.read(fixture("dr-sample.json")))
+    end
+
+    it "leaves an existing file alone when the response isn't a map" do
+      page = Net::HTTPOK.new("1.1", "200", "OK")
+      allow(page).to receive(:body).and_return(+"<html>rate limited</html>")
+      allow(Net::HTTP).to receive(:get_response).and_return(page)
+      path = File.join(tmpdir, "dl.json")
+      File.write(path, "old")
+      expect(run("download", "-o", path)).to eq(1)
+      expect(err.string).to include("is not a map database")
+      expect(File.read(path)).to eq("old")
+      expect(Dir.children(tmpdir)).to eq(["dl.json"])
+    end
+
+    it "follows redirects and reports HTTP errors" do
+      redirect = Net::HTTPFound.new("1.1", "302", "Found")
+      redirect["location"] = "https://example.test/moved.json"
+      missing = Net::HTTPNotFound.new("1.1", "404", "Not Found")
+      allow(Net::HTTP).to receive(:get_response).and_return(redirect, missing)
+      expect(run("download", "--url", "https://example.test/map.json", "-o", File.join(tmpdir, "x.json"))).to eq(1)
+      expect(err.string).to include("https://example.test/moved.json returned 404")
+    end
+  end
+end

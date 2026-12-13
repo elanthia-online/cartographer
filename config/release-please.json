@@ -1,12 +1,11 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
-  "release-type": "node",
+  "release-type": "ruby",
   "include-component-in-tag": false,
   "packages": {
     ".": {
-      "extra-files": [
-        "manifest.json"
-      ]
+      "package-name": "elanthia-cartographer",
+      "version-file": "lib/cartographer/version.rb"
     }
   }
 }

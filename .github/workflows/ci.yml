@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Shared lint + test from elanthia-online/.github, pinned by full SHA.
+  ruby:
+    uses: elanthia-online/.github/.github/workflows/ruby-ci.yml@e09eb1093eba7d4872725ea029e529d6db1a4ecc # v1.2.0
+    with:
+      lint-scope: repo
+
+  # The acceptance test: split each game's current map and build it back, which
+  # must reproduce the file byte for byte, then validate it. The specs cover the
+  # same paths with small fixtures; this catches anything new in the real data.
+  real-maps:
+    name: real maps (${{ matrix.game }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [gs, dr]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        with:
+          bundler-cache: true
+      - name: Download the current map
+        env:
+          GAME: ${{ matrix.game }}
+        run: bundle exec exe/cartographer download --game "$GAME" -o "mapdb-$GAME.json"
+      - name: Split and build back losslessly
+        env:
+          GAME: ${{ matrix.game }}
+        run: bundle exec exe/cartographer roundtrip -i "mapdb-$GAME.json"
+      - name: Validate
+        env:
+          GAME: ${{ matrix.game }}
+        run: bundle exec exe/cartographer validate --game "$GAME" -i "mapdb-$GAME.json"
+
+  ci-gate:
+    name: ci-gate
+    if: always()
+    needs: [ruby, real-maps]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every job to pass
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' > /dev/null
