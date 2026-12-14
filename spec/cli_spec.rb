@@ -36,6 +36,11 @@ RSpec.describe Elanthia::Cartographer::CLI do
     expect(err.string).to include("--output is required")
   end
 
+  it "accepts a game name in any case" do
+    expect(run("validate", "--game", "GS", "-i", fixture("gs-sample.json"))).to eq(0)
+    expect(run("validate", "--game", "DR", "-i", fixture("dr-sample.json"))).to eq(0)
+  end
+
   it "exits 2 for an unknown game" do
     expect(run("validate", "--game", "xx", "-i", fixture("gs-sample.json"))).to eq(2)
     expect(err.string).to include("invalid argument: --game xx")
@@ -200,6 +205,17 @@ RSpec.describe Elanthia::Cartographer::CLI do
         ["rel/rooms/4/room.json", "wayto leads to missing room 5 (deleted by this change)"],
         ["rel/rooms/6/wayto/stringproc-4.rb", "not in canonical form"]
       )
+    end
+
+    it "fails a room whose room.json is deleted but whose directory is left behind" do
+      own = File.join(tmpdir, "own")
+      Elanthia::Cartographer::Tree.write([room(5, wayto: { "6" => ";e move 'go arch'" }, timeto: { "6" => 0.2 }),
+                                          room(6, wayto: {}, timeto: {})], own)
+      FileUtils.rm_f(File.join(own, "rooms/5/room.json"))
+      expect(run("validate-files", "--json", File.join(own, "rooms/5/room.json"))).to eq(1)
+      result = JSON.parse(out.string)
+      expect(result["validFiles"]).to eq(0)
+      expect(result["errors"]).to include(include("id" => 5, "error" => "missing; delete the whole rooms/5 directory to delete the room"))
     end
 
     it "counts a deleted room as valid" do

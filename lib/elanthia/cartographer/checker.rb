@@ -41,6 +41,9 @@ module Elanthia
         # A room a pull request deletes has nothing left to check.
         return [] unless File.exist?(dir)
         return [Problem.new(rel_dir, "not a room directory (expected rooms/<id>)")] unless Tree::ID_DIR.match?(name) && File.directory?(dir)
+        unless File.exist?(File.join(dir, Tree::ROOM_FILE)) || File.symlink?(File.join(dir, Tree::ROOM_FILE))
+          return [Problem.new("#{rel_dir}/#{Tree::ROOM_FILE}", "missing; delete the whole #{rel_dir} directory to delete the room")]
+        end
 
         room = Tree.read_room(@root, name)
         expected = Tree.files(room)

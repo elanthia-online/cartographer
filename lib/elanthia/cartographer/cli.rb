@@ -74,7 +74,11 @@ module Elanthia
       def parser(banner, opts)
         OptionParser.new do |o|
           o.banner = "Usage: cartographer #{banner}"
-          o.on("--game GAME", Game::ALL.map(&:to_s), "gs or dr (default gs)") { |v| opts[:game] = Game.fetch(v) }
+          o.on("--game GAME", "gs or dr (default gs)") do |v|
+            opts[:game] = Game.fetch(v)
+          rescue ArgumentError
+            raise OptionParser::InvalidArgument, v
+          end
           o.on("--dr", "same as --game dr") { opts[:game] = Game::DR }
           yield o if block_given?
           o.on("-h", "--help", "show this help") do
@@ -290,8 +294,11 @@ module Elanthia
             report.call(issue.id, "#{issue.message} (deleted by this change)", blame: Integer(issue.detail, 10))
           end
         end
+        # A room counts as deleted only when its whole directory is gone. One
+        # that lost room.json but kept other files is checked, so the leftover
+        # directory is reported instead of merging.
         checker = Checker.new(root)
-        changed.select { |id| by_id.key?(id) }.each do |id|
+        changed.select { |id| by_id.key?(id) || File.exist?(File.join(root, Tree::ROOMS_DIR, id.to_s)) }.each do |id|
           checker.problems(ids: [id]).each { |problem| report.call(id, problem.message, file: display_path(root, problem.path)) }
         end
         rooms_files.keys.count { |id| !failed[id] }
