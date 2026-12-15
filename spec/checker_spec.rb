@@ -49,6 +49,21 @@ RSpec.describe Elanthia::Cartographer::Checker do
     expect(problems).to eq(["rooms/1/room.json: room 1: unknown keys color"])
   end
 
+  it "reports dangling symlinks under rooms/" do
+    nowhere = File.join(tmpdir, "nowhere")
+    FileUtils.rm_rf(File.join(tmpdir, "rooms/3"))
+    File.symlink(nowhere, File.join(tmpdir, "rooms/3"))
+    File.symlink(nowhere, File.join(tmpdir, "rooms/notaroom"))
+    expect(problems).to include("rooms/3: is a symlink; a map may not contain symlinks",
+                                "rooms/notaroom: is a symlink; a map may not contain symlinks")
+  end
+
+  it "reports a dangling symlink inside a room directory" do
+    FileUtils.mkdir_p(File.join(tmpdir, "rooms/3/wayto"))
+    File.symlink(File.join(tmpdir, "nowhere"), File.join(tmpdir, "rooms/3/wayto/junk.rb"))
+    expect(problems).to include("rooms/3/wayto/junk.rb: is a symlink; a map may not contain symlinks")
+  end
+
   it "reports a StringProc file that is a symlink" do
     outside = File.join(tmpdir, "outside.rb")
     File.write(outside, "move 'go gate'\n")

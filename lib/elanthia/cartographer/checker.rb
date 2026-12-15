@@ -14,6 +14,8 @@ module Elanthia
         def to_s = "#{path}: #{message}"
       end
 
+      SYMLINK = "is a symlink; a map may not contain symlinks"
+
       # @param root [String] the split map's root (the directory holding rooms/)
       def initialize(root)
         @root = root
@@ -38,8 +40,10 @@ module Elanthia
       def room_problems(name, fix:)
         dir = File.join(@root, Tree::ROOMS_DIR, name)
         rel_dir = "#{Tree::ROOMS_DIR}/#{name}"
-        # A room a pull request deletes has nothing left to check.
-        return [] unless File.exist?(dir)
+        # A room a pull request deletes has nothing left to check. File.exist?
+        # follows links, so a dangling one would look deleted; check the link.
+        return [] unless File.exist?(dir) || File.symlink?(dir)
+        return [Problem.new(rel_dir, SYMLINK)] if File.symlink?(dir)
         return [Problem.new(rel_dir, "not a room directory (expected rooms/<id>)")] unless Tree::ID_DIR.match?(name) && File.directory?(dir)
         unless File.exist?(File.join(dir, Tree::ROOM_FILE)) || File.symlink?(File.join(dir, Tree::ROOM_FILE))
           return [Problem.new("#{rel_dir}/#{Tree::ROOM_FILE}", "missing; delete the whole #{rel_dir} directory to delete the room")]
@@ -48,7 +52,7 @@ module Elanthia
         room = Tree.read_room(@root, name)
         expected = Tree.files(room)
         actual = Dir.glob("**/*", File::FNM_DOTMATCH, base: dir).map { |rel| "#{rel_dir}/#{rel}" }
-                    .select { |rel| File.file?(File.join(@root, rel)) }
+                    .select { |rel| File.file?(File.join(@root, rel)) || File.symlink?(File.join(@root, rel)) }
         problems = expected.filter_map do |rel, contents|
           path = File.join(@root, rel)
           next Problem.new(rel, "missing") unless File.file?(path)
@@ -56,7 +60,9 @@ module Elanthia
 
           Problem.new(rel, "not in canonical form")
         end
-        (actual - expected.keys).each { |rel| problems << Problem.new(rel, "unexpected file: no wayto or timeto refers to it") }
+        (actual - expected.keys).each do |rel|
+          problems << Problem.new(rel, File.symlink?(File.join(@root, rel)) ? SYMLINK : "unexpected file: no wayto or timeto refers to it")
+        end
         Tree.write_room(room, @root, prune: true) if fix && !problems.empty?
         problems
       rescue Tree::ReadError => e

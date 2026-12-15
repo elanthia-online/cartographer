@@ -218,6 +218,13 @@ RSpec.describe Elanthia::Cartographer::CLI do
       expect(result["errors"]).to include(include("id" => 5, "error" => "missing; delete the whole rooms/5 directory to delete the room"))
     end
 
+    it "fails a room directory replaced by a dangling symlink" do
+      FileUtils.rm_rf(File.join(split, "rooms/750"))
+      File.symlink(File.join(tmpdir, "nowhere"), File.join(split, "rooms/750"))
+      expect(run("validate-files", File.join(split, "rooms/750/room.json"))).to eq(1)
+      expect(out.string).to include("rooms/750: is a symlink; a map may not contain symlinks")
+    end
+
     it "counts a deleted room as valid" do
       FileUtils.rm_rf(File.join(split, "rooms/750"))
       expect(run("validate-files", File.join(split, "rooms/750/room.json"))).to eq(0)

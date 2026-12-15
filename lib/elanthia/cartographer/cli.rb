@@ -254,6 +254,11 @@ module Elanthia
         errors.empty? ? 0 : 1
       end
 
+      # Whether anything is at path, counting a dangling symlink.
+      def entry?(path)
+        File.exist?(path) || File.symlink?(path)
+      end
+
       # Paths from a --files-from list: NUL-separated when the list holds a
       # NUL (git diff -z), else one per line. Empty entries are skipped.
       def read_file_list(path)
@@ -295,10 +300,11 @@ module Elanthia
           end
         end
         # A room counts as deleted only when its whole directory is gone. One
-        # that lost room.json but kept other files is checked, so the leftover
-        # directory is reported instead of merging.
+        # that lost room.json but kept other files, or was replaced by a
+        # symlink (even a dangling one), is checked, so the leftover is
+        # reported instead of merging.
         checker = Checker.new(root)
-        changed.select { |id| by_id.key?(id) || File.exist?(File.join(root, Tree::ROOMS_DIR, id.to_s)) }.each do |id|
+        changed.select { |id| by_id.key?(id) || entry?(File.join(root, Tree::ROOMS_DIR, id.to_s)) }.each do |id|
           checker.problems(ids: [id]).each { |problem| report.call(id, problem.message, file: display_path(root, problem.path)) }
         end
         rooms_files.keys.count { |id| !failed[id] }
