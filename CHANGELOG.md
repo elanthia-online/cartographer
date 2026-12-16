@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.0](https://github.com/elanthia-online/cartographer/compare/v0.6.0...v1.0.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* room.json no longer has the {checksum, room} wrapper and StringProc files keep their code verbatim, so the first split rewrites every file in an existing tree (old trees can still be read). The npm package and the bun binary are no longer published; releases attach a gem instead. `build` without --userland now writes Lich's native format with StringProcs inline instead of leaving file paths in wayto.
+
+### Features
+
+* port cartographer to Ruby ([#13](https://github.com/elanthia-online/cartographer/issues/13)) ([210bcd4](https://github.com/elanthia-online/cartographer/commit/210bcd4a5cb0a130008472ac5e1cb08b3a9f5d1e))
+
 ## [0.6.0](https://github.com/elanthia-online/cartographer/compare/v0.5.0...v0.6.0) (2025-07-24)
 
 
