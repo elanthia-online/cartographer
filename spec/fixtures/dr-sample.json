@@ -1,0 +1,123 @@
+[{
+  "id": 4,
+  "title": [
+    "[[Northwall Trail, Riverbank]]"
+  ],
+  "description": [
+    "A tall poplar forms a natural bridge across the swiftly moving river, its roots still entangled in a great mass of deadwood on the western riverbank. A kingfisher perched on one of the silvered branches of the felled tree calmly watches the rushing waters for the glimmer of its next meal.",
+    "Faint light reflected from the river outlines the natural bridge made by a tall poplar, the tree's roots still entangled in a great mass of deadwood on the western riverbank.  The splash and roll of the river's flow thunders loudly in the quiet of night."
+  ],
+  "paths": [
+    "Obvious paths: north."
+  ],
+  "location": "North Gate & Monastery",
+  "wayto": {
+    "1613": ";e fput 'go poplar'; waitrt?; fput 'stand'",
+    "1615": "north"
+  },
+  "timeto": {
+    "1613": 10,
+    "1615": 10
+  },
+  "image": "Zoluren, 6, North Gate & Monastary.png",
+  "image_coords": [
+    325,
+    848,
+    341,
+    864
+  ],
+  "tags": [
+    "meta:mapcategory:Zoluren",
+    "meta:mapname:Zoluren - North Gate & Monastary",
+    "meta:mapshortname:North Gate & Monastary"
+  ],
+  "uid": [
+    205054
+  ]
+},{
+  "id": 89,
+  "title": [
+    "[[Muspar'i, North Wall Road]]"
+  ],
+  "description": [
+    "Sounds of clicking and rustling emerge from the city's outskirts as the infinite sands of the desert batter against the massive wall looming above.  The thin, snakelike trail is heavily occupied by homes and buildings pressed closely together."
+  ],
+  "paths": [
+    null
+  ],
+  "wayto": {},
+  "timeto": {}
+},{
+  "id": 147,
+  "title": [
+    "[[World's End Apartments, West Wing]]"
+  ],
+  "description": [
+    "Notes of urban life trickle into the hallway from several holes in the roof.  Every little noise echoes off the sandstone walls and travels in and out of the opened apartments.  The splotched, threadbare runner fails to buffer the sound, creating the false impression that the complex is alive with residential commotion once again."
+  ],
+  "paths": [
+    "Obvious exits: north, south, up, down."
+  ],
+  "location": "World's End Apartments",
+  "wayto": {
+    "146": "d",
+    "148": "south",
+    "150": null,
+    "13068": "north"
+  },
+  "timeto": {
+    "146": 0.2,
+    "148": 0.2,
+    "149": 0.2,
+    "150": 0.2,
+    "13068": 0.2,
+    "13069": 0.2
+  },
+  "image": "Therengia, 47b, Worlds End Apartments.gif",
+  "image_coords": [
+    137,
+    293,
+    151,
+    307
+  ],
+  "tags": [
+    "money_grubbers"
+  ],
+  "uid": [
+    1283025
+  ]
+},{
+  "id": 623,
+  "title": [
+    "[[Observatory, First Level]]"
+  ],
+  "description": [
+    "Airy strands of light waver about you on all sides of the alcove, soft filaments reaching out from within the milky observatory walls themselves.  At its northwestern corner, the square chamber gives way to an atrium of lush vegetation, flowers and exotic plants which reach upward into the sun's friendly glow.   A thin railing of intricately woven willow branches rises at the garden's edge, arcing gently to the south and northeast.  A carved ivory door leads outside."
+  ],
+  "paths": [
+    "Obvious exits: northeast, south."
+  ],
+  "location": "East Gate and Moon Mage Observatory",
+  "wayto": {
+    "622": "northeast",
+    "624": "south",
+    "19162": "go door"
+  },
+  "timeto": {
+    "": 0.2,
+    "622": 0.2,
+    "624": 0.2,
+    "661": 0.2,
+    "19162": 0.2
+  },
+  "image": "zoluren-8-east_gate_and_moonie_guild-1508272530.gif",
+  "image_coords": [
+    700,
+    892,
+    712,
+    905
+  ],
+  "uid": [
+    208012
+  ]
+}]
