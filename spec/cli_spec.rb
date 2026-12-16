@@ -86,6 +86,64 @@ RSpec.describe Elanthia::Cartographer::CLI do
     expect(File.exist?(File.join(tmpdir, "x.json"))).to be(false)
   end
 
+  describe "missing or empty input (#17)" do
+    let(:empty) { File.join(tmpdir, "empty").tap { |d| FileUtils.mkdir_p(File.join(d, "rooms")) } }
+    let(:missing) { File.join(tmpdir, "missing") }
+
+    before { split_sample }
+
+    it "exits 2 when a split map's directory is missing or has no rooms/" do
+      bare = File.join(tmpdir, "bare").tap { |d| FileUtils.mkdir_p(d) }
+      [missing, bare].each do |dir|
+        expect(run("build", "-i", dir, "-o", File.join(tmpdir, "out.json"))).to eq(2)
+        expect(run("build", "--userland", "-i", dir, "-o", File.join(tmpdir, "ul"))).to eq(2)
+        expect(run("check", dir)).to eq(2)
+        expect(run("validate", "-i", dir)).to eq(2) unless dir == missing
+      end
+      expect(err.string).to include("#{missing}: no such directory", "#{bare} is not a split map (no rooms/ directory)")
+      expect(File.exist?(File.join(tmpdir, "out.json"))).to be(false)
+    end
+
+    it "exits 2 for a missing map file" do
+      expect(run("validate", "-i", missing)).to eq(2)
+      expect(run("split", "-i", missing, "-o", split)).to eq(2)
+      expect(run("roundtrip", "-i", missing)).to eq(2)
+      expect(err.string).to include("#{missing}: no such file")
+    end
+
+    it "fails to build, check or validate a split map with no rooms" do
+      expect(run("build", "-i", empty, "-o", File.join(tmpdir, "out.json"))).to eq(1)
+      expect(err.string).to include("has no rooms; nothing was written")
+      expect(File.exist?(File.join(tmpdir, "out.json"))).to be(false)
+      expect(run("validate", "-i", empty)).to eq(1)
+      expect(out.string).to include("the map has no rooms")
+    end
+
+    it "fails to validate an empty map file" do
+      file = File.join(tmpdir, "empty.json").tap { |f| File.write(f, "[]") }
+      expect(run("validate", "--json", "-i", file)).to eq(1)
+      expect(JSON.parse(out.string)["errors"]).to eq([{ "file" => file, "message" => "#{file}: the map has no rooms" }])
+    end
+
+    it "won't split an empty map over an existing tree" do
+      file = File.join(tmpdir, "empty.json").tap { |f| File.write(f, "[]") }
+      expect(run("split", "-i", file, "-o", split)).to eq(1)
+      expect(err.string).to include("has no rooms; nothing was written")
+      expect(Dir.children(File.join(split, "rooms"))).not_to be_empty
+    end
+
+    it "fails validate-files when the change removes every room" do
+      FileUtils.rm_rf(File.join(split, "rooms"))
+      expect(run("validate-files", File.join(split, "rooms/750/room.json"))).to eq(1)
+      expect(out.string).to include("#{split}/rooms: the split map has no rooms left")
+    end
+
+    it "exits 2 for a --base that isn't a split map" do
+      expect(run("validate-files", "--base", missing, File.join(split, "rooms/750/room.json"))).to eq(2)
+      expect(err.string).to include("--base #{missing}: no such directory")
+    end
+  end
+
   describe "roundtrip" do
     it "passes for a real database" do
       expect(run("roundtrip", "-i", fixture("dr-sample.json"))).to eq(0)

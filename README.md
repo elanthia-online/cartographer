@@ -56,7 +56,9 @@ Commands that care about the game take `--game gs|dr` (or `--dr`); the default i
 | `check DIR [--fix] [--json]` | Check that every file under `DIR/rooms/` is in canonical form, with no stray files. `--fix` rewrites what it can and exits 1 if anything is left. |
 | `roundtrip -i MAPDB` | Split into a temporary directory, build back, and compare. |
 
-Exit status: 0 success, 1 problems found or the command failed, 2 bad usage.
+Exit status: 0 success, 1 problems found or the command failed, 2 bad usage. A missing input, or a directory with no
+`rooms/` in it, is bad usage. A map with no rooms is a failure: `build` writes nothing, `split`
+won't prune a tree to nothing, and `validate` and `validate-files` report it as an error.
 
 ## Validation
 

@@ -16,11 +16,15 @@ module Elanthia
         end
       end
 
+      # Raised for a split map with no rooms, so a missing or moved tree never
+      # becomes an empty release.
+      class NoRooms < Error; end
+
       # The map in Lich's own format, with StringProcs inline. This is the file
       # Lich loads as DATA_DIR/<game>/map-<epoch>.json.
       # @param root [String]
       # @return [String]
-      # @raise [Failed]
+      # @raise [Failed, NoRooms]
       def self.native(root)
         Mapdb.dump(read!(root))
       end
@@ -33,7 +37,7 @@ module Elanthia
       # @param root [String]
       # @param out_dir [String]
       # @return [Hash{Symbol => Integer}] :rooms and :stringprocs written
-      # @raise [Failed, StringProc::UnsafeKeyError]
+      # @raise [Failed, NoRooms, StringProc::UnsafeKeyError]
       def self.userland(root, out_dir)
         procs = {}
         rooms = read!(root).map do |room|
@@ -64,6 +68,7 @@ module Elanthia
       def self.read!(root)
         rooms, errors = Tree.read(root)
         raise Failed, errors unless errors.empty?
+        raise NoRooms, "#{File.join(root, Tree::ROOMS_DIR)} has no rooms; nothing was written" if rooms.empty?
 
         rooms
       end

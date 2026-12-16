@@ -51,7 +51,7 @@ module Elanthia
       rescue UsageError, OptionParser::ParseError => e
         @err.puts("cartographer: #{e.message}")
         2
-      rescue Error => e
+      rescue Error, SystemCallError => e
         @err.puts("cartographer: #{e.message}")
         1
       end
@@ -128,8 +128,11 @@ module Elanthia
         end
         return 0 unless opts
 
-        rooms = Mapdb.read(require_opt(opts, :input, "--input"))
+        rooms = Mapdb.read(input_file!(require_opt(opts, :input, "--input")))
         root = require_opt(opts, :output, "--output")
+        # Splitting an empty map prunes every room from the tree.
+        raise Error, "#{opts[:input]} has no rooms; nothing was written" if rooms.empty?
+
         bad = rooms.filter_map do |room|
           Tree.files(room)
           nil
@@ -155,7 +158,7 @@ module Elanthia
         end
         return 0 unless opts
 
-        root = require_opt(opts, :input, "--input")
+        root = split_map!(require_opt(opts, :input, "--input"))
         output = require_opt(opts, :output, "--output")
         if opts[:userland]
           result = Build.userland(root, output)
@@ -182,13 +185,15 @@ module Elanthia
         input = require_opt(opts, :input, "--input")
         read_errors = []
         rooms = if File.directory?(input)
-                  rooms, read_errors = Tree.read(input)
+                  rooms, read_errors = Tree.read(split_map!(input))
                   rooms
                 else
-                  Mapdb.read(input)
+                  Mapdb.read(input_file!(input))
                 end
         issues = Validator.new(rooms, game: opts[:game]).issues(strict: opts[:strict])
         errors = issues.select(&:error?)
+        # A missing or moved tree, or a truncated download, must not pass.
+        read_errors = [Tree::ReadError.new(input, "the map has no rooms")] if rooms.empty? && read_errors.empty?
         warnings = issues.reject(&:error?)
 
         if opts[:json]
@@ -239,6 +244,8 @@ module Elanthia
         end
         raise UsageError, "--base needs every file to be in one split map" if opts[:base] && by_root.size > 1
 
+        split_map!(opts[:base], "--base #{opts[:base]}") if opts[:base]
+
         valid = 0
         by_root.each do |root, rooms_files|
           valid += validate_changed_rooms(display_root.fetch(root), rooms_files, opts, errors)
@@ -252,6 +259,23 @@ module Elanthia
           @out.puts("validated #{files.size} files: #{errors.size} errors")
         end
         errors.empty? ? 0 : 1
+      end
+
+      # @return [String] dir, a split map's root
+      # @raise [UsageError] unless dir exists and holds a rooms/ directory
+      def split_map!(dir, what = dir)
+        raise UsageError, "#{what}: no such directory" unless File.directory?(dir)
+        raise UsageError, "#{what} is not a split map (no #{Tree::ROOMS_DIR}/ directory)" unless File.directory?(File.join(dir, Tree::ROOMS_DIR))
+
+        dir
+      end
+
+      # @return [String] path
+      # @raise [UsageError] unless path is a readable file
+      def input_file!(path)
+        raise UsageError, "#{path}: no such file" unless File.file?(path)
+
+        path
       end
 
       # Whether anything is at path, counting a dangling symlink.
@@ -273,6 +297,12 @@ module Elanthia
       # @return [Integer] how many of the changed rooms passed
       def validate_changed_rooms(root, rooms_files, opts, errors)
         head, read_errors = Tree.read(root)
+        # A change that removes the whole tree leaves nothing to lead to a
+        # deleted room, so the dangling-wayto check can't catch it.
+        if head.empty? && read_errors.empty?
+          errors << { file: display_path(root, Tree::ROOMS_DIR), error: "the split map has no rooms left" }
+          return 0
+        end
         unreadable = read_errors.to_h { |e| [locate(e.path)&.last, e] }
         base = (Tree.read(opts[:base]).first if opts[:base])
         changed = rooms_files.keys - unreadable.keys
@@ -318,7 +348,7 @@ module Elanthia
         return 0 unless opts
         raise UsageError, "give exactly one directory" unless argv.size == 1
 
-        checker = Checker.new(argv.first)
+        checker = Checker.new(split_map!(argv.first))
         problems = checker.problems(fix: opts[:fix])
         # Some problems can't be fixed (an unreadable room, an unknown key, a
         # symlink), so after fixing, check again and fail on what is left.
@@ -339,7 +369,7 @@ module Elanthia
         end
         return 0 unless opts
 
-        path = require_opt(opts, :input, "--input")
+        path = input_file!(require_opt(opts, :input, "--input"))
         original = File.binread(path).force_encoding(Encoding::UTF_8)
         rooms = Mapdb.parse(original)
         rebuilt = Dir.mktmpdir("cartographer") do |dir|
