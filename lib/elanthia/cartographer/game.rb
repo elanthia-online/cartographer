@@ -9,10 +9,14 @@ module Elanthia
       ALL = [GS, DR].freeze
 
       # Where `cartographer download` fetches each game's current map from: the
-      # Elanthia Online backup repos, which mirror the database Lich downloads.
+      # latest elanthia-online/mapdb release, in Lich's native format. GitHub
+      # redirects this URL to the newest published release's asset, with no API
+      # call and no rate limit. (Until mapdb v1.0.0 this was the mapdb-backup
+      # repos, which stopped updating when repo.lichproject.org went offline in
+      # 2026-12.)
       DOWNLOAD_URLS = {
-        GS => "https://raw.githubusercontent.com/elanthia-online/mapdb-backup-gs/main/map_files/mapdb.json",
-        DR => "https://raw.githubusercontent.com/elanthia-online/mapdb-backup-dr/main/map_files/mapdb.json"
+        GS => "https://github.com/elanthia-online/mapdb/releases/latest/download/mapdb-gs.json",
+        DR => "https://github.com/elanthia-online/mapdb/releases/latest/download/mapdb-dr.json"
       }.freeze
 
       # Fields only one game's rooms carry (Lich's Map#json_extra_fields).

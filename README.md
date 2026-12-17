@@ -47,7 +47,7 @@ Commands that care about the game take `--game gs|dr` (or `--dr`); the default i
 
 | Command | What it does |
 |---|---|
-| `download [-o FILE] [--url URL]` | Fetch a game's current map from the EO backup repos (`mapdb-backup-gs`/`-dr`). The file is replaced only once the download is known to be a map. |
+| `download [-o FILE] [--url URL]` | Fetch a game's current map from the latest [mapdb](https://github.com/elanthia-online/mapdb/releases/latest) release (`mapdb-gs.json` / `mapdb-dr.json`). The file is replaced only once the download is known to be a map. |
 | `split -i MAPDB -o DIR [--no-prune]` | Split a map into `DIR/rooms/`. Only files whose contents change are written, and rooms the map no longer has are deleted (unless `--no-prune`). Refuses a map with keys Lich doesn't know. Alias: `git`. |
 | `build -i DIR -o FILE` | Build Lich's native map file from a split map. |
 | `build --userland -i DIR -o OUTDIR` | Build `OUTDIR/mapdb.json` with `;e Cartographer.evaluate_script('wayto/room-<from>-to-<to>.rb')` references, plus the code under `OUTDIR/stringprocs/`. For clients that resolve StringProcs themselves (VellumFE); Lich can't load it. |
