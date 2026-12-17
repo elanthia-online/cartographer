@@ -23,20 +23,25 @@ jobs:
     with:
       lint-scope: repo
 
-  # The acceptance test: split each game's current map and build it back, which
+  # The acceptance test: split each game's map and build it back, which
   # must reproduce the file byte for byte, then validate it. The specs cover the
   # same paths with small fixtures; this catches anything new in the real data.
   # Then check the canonical form against lich-5's own Room#to_json (on main,
   # so a change there fails here before ;depot meets it).
   # Plain `ruby`, no Bundler: cartographer needs no gems, and mapdb runs it the
   # same way, so this also checks that promise (prism ships with Ruby).
+  # Two sources per game. `mapdb` is the current release, which cartographer
+  # built itself: a serializer bug that shipped in a cartographer release would
+  # be in that file too, and it would still round-trip. `backup` is the last map
+  # Lich wrote (frozen 2026-12), so it catches what `mapdb` can't.
   real-maps:
-    name: real maps (${{ matrix.game }})
+    name: real maps (${{ matrix.game }}, ${{ matrix.source }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         game: [gs, dr]
+        source: [mapdb, backup]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,10 +49,16 @@ jobs:
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           bundler: none
-      - name: Download the current map
+      - name: Download the map
         env:
           GAME: ${{ matrix.game }}
-        run: ruby exe/cartographer download --game "$GAME" -o "mapdb-$GAME.json"
+          SOURCE: ${{ matrix.source }}
+        run: |
+          url=()
+          if [ "$SOURCE" = backup ]; then
+            url=(--url "https://raw.githubusercontent.com/elanthia-online/mapdb-backup-$GAME/main/map_files/mapdb.json")
+          fi
+          ruby exe/cartographer download --game "$GAME" "${url[@]}" -o "mapdb-$GAME.json"
       - name: Split and build back losslessly
         env:
           GAME: ${{ matrix.game }}
