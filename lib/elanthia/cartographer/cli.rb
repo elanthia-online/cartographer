@@ -277,11 +277,12 @@ module Elanthia
       end
 
       # @return [String] path
-      # @raise [UsageError] unless path is an existing regular file (one that
-      #   can't be read fails later, as an OS error)
+      # @raise [UsageError] for a missing path or a directory. Anything else
+      #   that exists is read, so a pipe (`-i /dev/stdin`, `-i <(...)`) works;
+      #   one that can't be read fails later, as an OS error.
       def input_file!(path)
-        raise UsageError, "#{path} is not a file" if File.exist?(path) && !File.file?(path)
-        raise UsageError, "#{path}: no such file" unless File.file?(path)
+        raise UsageError, "#{path}: no such file" unless File.exist?(path)
+        raise UsageError, "#{path} is not a file" if File.directory?(path)
 
         path
       end

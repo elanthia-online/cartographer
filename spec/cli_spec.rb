@@ -137,6 +137,15 @@ RSpec.describe Elanthia::Cartographer::CLI do
       expect(err.string).to eq("cartographer: #{tmpdir} is not a file\n")
     end
 
+    it "reads a map from a pipe" do
+      fifo = File.join(tmpdir, "map.fifo")
+      File.mkfifo(fifo)
+      writer = Thread.new { File.write(fifo, File.read(fixture("gs-sample.json"))) }
+      expect(run("validate", "-i", fifo)).to eq(0)
+      writer.join
+      expect(out.string).to include("validated 9 rooms: 0 errors")
+    end
+
     it "fails roundtrip on an empty map, naming the input" do
       file = File.join(tmpdir, "empty.json").tap { |f| File.write(f, "[]") }
       expect(run("roundtrip", "-i", file)).to eq(1)
