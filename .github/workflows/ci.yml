@@ -28,6 +28,8 @@ jobs:
   # same paths with small fixtures; this catches anything new in the real data.
   # Then check the canonical form against lich-5's own Room#to_json (on main,
   # so a change there fails here before ;depot meets it).
+  # Plain `ruby`, no Bundler: cartographer needs no gems, and mapdb runs it the
+  # same way, so this also checks that promise (prism ships with Ruby).
   real-maps:
     name: real maps (${{ matrix.game }})
     runs-on: ubuntu-latest
@@ -37,21 +39,21 @@ jobs:
         game: [gs, dr]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
         with:
-          bundler-cache: true
+          persist-credentials: false
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
       - name: Download the current map
         env:
           GAME: ${{ matrix.game }}
-        run: bundle exec exe/cartographer download --game "$GAME" -o "mapdb-$GAME.json"
+        run: ruby exe/cartographer download --game "$GAME" -o "mapdb-$GAME.json"
       - name: Split and build back losslessly
         env:
           GAME: ${{ matrix.game }}
-        run: bundle exec exe/cartographer roundtrip -i "mapdb-$GAME.json"
+        run: ruby exe/cartographer roundtrip -i "mapdb-$GAME.json"
       - name: Validate
         env:
           GAME: ${{ matrix.game }}
-        run: bundle exec exe/cartographer validate --game "$GAME" -i "mapdb-$GAME.json"
+        run: ruby exe/cartographer validate --game "$GAME" -i "mapdb-$GAME.json"
       - name: Check out lich-5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,7 +64,7 @@ jobs:
       - name: Match lich-5's Room#to_json
         env:
           GAME: ${{ matrix.game }}
-        run: bundle exec bin/lich-contract lich-5 "$GAME" "spec/fixtures/$GAME-sample.json" "mapdb-$GAME.json"
+        run: ruby bin/lich-contract lich-5 "$GAME" "spec/fixtures/$GAME-sample.json" "mapdb-$GAME.json"
 
   ci-gate:
     name: ci-gate

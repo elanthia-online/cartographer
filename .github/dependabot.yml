@@ -5,3 +5,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    # Wait a week after a version is published before proposing it, so a
+    # compromised or broken release has time to be caught and pulled.
+    cooldown:
+      default-days: 7
+    # One PR per week for all action bumps.
+    groups:
+      github-actions:
+        patterns: ["*"]
