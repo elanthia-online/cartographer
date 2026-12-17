@@ -29,6 +29,16 @@ RSpec.describe Elanthia::Cartographer::Build do
     expect(Dir.exist?(File.join(tmpdir, "ul"))).to be(false)
   end
 
+  it "refuses to build a map with no rooms" do
+    empty = File.join(tmpdir, "empty")
+    FileUtils.mkdir_p(File.join(empty, "rooms"))
+    [empty, File.join(tmpdir, "missing")].each do |root|
+      expect { described_class.native(root) }.to raise_error(described_class::NoRooms, /has no rooms/)
+      expect { described_class.userland(root, File.join(tmpdir, "ul")) }.to raise_error(described_class::NoRooms)
+    end
+    expect(File.exist?(File.join(tmpdir, "ul"))).to be(false)
+  end
+
   it "refuses to build from a map with unreadable rooms" do
     File.write(File.join(tmpdir, "rooms/0/room.json"), "{")
     expect { described_class.native(tmpdir) }.to raise_error(described_class::Failed, /1 room\(s\) could not be read/)
