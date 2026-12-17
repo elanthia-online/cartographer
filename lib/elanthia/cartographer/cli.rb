@@ -51,8 +51,14 @@ module Elanthia
       rescue UsageError, OptionParser::ParseError => e
         @err.puts("cartographer: #{e.message}")
         2
-      rescue Error, SystemCallError => e
+      rescue Error => e
         @err.puts("cartographer: #{e.message}")
+        1
+      rescue SystemCallError => e
+        # An OS error (an output directory that doesn't exist, an unreadable
+        # file) is one line, not a backtrace. CARTOGRAPHER_DEBUG=1 shows it.
+        @err.puts("cartographer: #{e.message}")
+        @err.puts(e.full_message(highlight: false)) if ENV["CARTOGRAPHER_DEBUG"]
         1
       end
 
@@ -271,8 +277,10 @@ module Elanthia
       end
 
       # @return [String] path
-      # @raise [UsageError] unless path is a readable file
+      # @raise [UsageError] unless path is an existing regular file (one that
+      #   can't be read fails later, as an OS error)
       def input_file!(path)
+        raise UsageError, "#{path} is not a file" if File.exist?(path) && !File.file?(path)
         raise UsageError, "#{path}: no such file" unless File.file?(path)
 
         path
@@ -372,6 +380,8 @@ module Elanthia
         path = input_file!(require_opt(opts, :input, "--input"))
         original = File.binread(path).force_encoding(Encoding::UTF_8)
         rooms = Mapdb.parse(original)
+        raise Error, "#{path} has no rooms" if rooms.empty?
+
         rebuilt = Dir.mktmpdir("cartographer") do |dir|
           Tree.write(rooms, dir)
           Build.native(dir)

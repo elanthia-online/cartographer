@@ -132,6 +132,23 @@ RSpec.describe Elanthia::Cartographer::CLI do
       expect(Dir.children(File.join(split, "rooms"))).not_to be_empty
     end
 
+    it "names a directory given as a map file" do
+      expect(run("split", "-i", tmpdir, "-o", split)).to eq(2)
+      expect(err.string).to eq("cartographer: #{tmpdir} is not a file\n")
+    end
+
+    it "fails roundtrip on an empty map, naming the input" do
+      file = File.join(tmpdir, "empty.json").tap { |f| File.write(f, "[]") }
+      expect(run("roundtrip", "-i", file)).to eq(1)
+      expect(err.string).to eq("cartographer: #{file} has no rooms\n")
+    end
+
+    it "reports an OS error as one line, without a backtrace" do
+      expect(run("build", "-i", split, "-o", File.join(tmpdir, "missing/dir/out.json"))).to eq(1)
+      expect(err.string.lines.size).to eq(1)
+      expect(err.string).to start_with("cartographer: No such file or directory")
+    end
+
     it "fails validate-files when the change removes every room" do
       FileUtils.rm_rf(File.join(split, "rooms"))
       expect(run("validate-files", File.join(split, "rooms/750/room.json"))).to eq(1)

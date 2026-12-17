@@ -58,7 +58,8 @@ Commands that care about the game take `--game gs|dr` (or `--dr`); the default i
 
 Exit status: 0 success, 1 problems found or the command failed, 2 bad usage. A missing input, or a directory with no
 `rooms/` in it, is bad usage. A map with no rooms is a failure: `build` writes nothing, `split`
-won't prune a tree to nothing, and `validate` and `validate-files` report it as an error.
+won't prune a tree to nothing, and `validate` and `validate-files` report it as an error. An OS error (say, an output directory that doesn't exist) is reported on
+one line; set `CARTOGRAPHER_DEBUG=1` for the backtrace.
 
 ## Validation
 
