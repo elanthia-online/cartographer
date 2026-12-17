@@ -62,7 +62,6 @@ jobs:
       contents: write # upload the gem to the release
       id-token: write # Sigstore signing certificate for the attestation
       attestations: write # store the attestation
-      artifact-metadata: write # the attestation's artifact storage record
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
