@@ -26,6 +26,7 @@ concurrency:
 
 jobs:
   release-please:
+    name: release-please
     # Forks inherit this workflow but not the App secrets.
     if: ${{ github.repository == 'elanthia-online/cartographer' }}
     runs-on: ubuntu-latest
@@ -40,8 +41,8 @@ jobs:
           # is public (GET /apps/eo-release-bot), so it needs no secret.
           client-id: Iv23liwDrHUabLQrygXq # eo-release-bot
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
+          permission-contents: write # release commits, tags and releases
+          permission-pull-requests: write # open and update the release PR
 
       - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
         id: release
@@ -49,21 +50,29 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           config-file: config/release-please.json
 
-  # Attach the built gem to the GitHub release. Publishing to RubyGems is not
-  # set up yet.
+  # Attach the built gem to the GitHub release, with a build provenance
+  # attestation (check it with `gh attestation verify <gem> -R
+  # elanthia-online/cartographer`). Publishing to RubyGems is not set up yet.
   upload-gem:
+    name: upload-gem
     if: needs.release-please.outputs.release_created == 'true'
     needs: release-please
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write # upload the gem to the release
+      id-token: write # Sigstore signing certificate for the attestation
+      attestations: write # store the attestation
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
       - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
       - name: Build the gem
         run: gem build cartographer.gemspec
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ./*.gem
       - name: Upload the gem to the release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
