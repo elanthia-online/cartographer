@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/elanthia-online/cartographer/compare/v1.0.0...v1.0.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* refuse a missing or empty map instead of building an empty one ([#18](https://github.com/elanthia-online/cartographer/issues/18)) ([a27c125](https://github.com/elanthia-online/cartographer/commit/a27c125acefefd94b5387d4f07790e9dc0c48649))
+
 ## [1.0.0](https://github.com/elanthia-online/cartographer/compare/v0.6.0...v1.0.0) (2026-12-16)
 
 
