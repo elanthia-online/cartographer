@@ -346,6 +346,12 @@ RSpec.describe Elanthia::Cartographer::CLI do
   end
 
   describe "download" do
+    it "defaults to the latest mapdb release for each game" do
+      urls = Elanthia::Cartographer::Game::DOWNLOAD_URLS
+      expect(urls[:gs]).to eq("https://github.com/elanthia-online/mapdb/releases/latest/download/mapdb-gs.json")
+      expect(urls[:dr]).to eq("https://github.com/elanthia-online/mapdb/releases/latest/download/mapdb-dr.json")
+    end
+
     it "writes the map only after checking it is one" do
       ok = Net::HTTPOK.new("1.1", "200", "OK")
       allow(ok).to receive(:body).and_return(File.read(fixture("dr-sample.json")))
