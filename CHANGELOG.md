@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2](https://github.com/elanthia-online/cartographer/compare/v1.0.1...v1.0.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* download from the latest mapdb release, not the frozen backup repos ([#22](https://github.com/elanthia-online/cartographer/issues/22)) ([6820a93](https://github.com/elanthia-online/cartographer/commit/6820a9395628fdee6411e2d67e40d5f1fe3905cc))
+
 ## [1.0.1](https://github.com/elanthia-online/cartographer/compare/v1.0.0...v1.0.1) (2026-12-17)
 
 
