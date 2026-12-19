@@ -5,7 +5,7 @@ module Elanthia
   # git, build it back, and validate it.
   #
   # Standard library only and free of Lich globals, so the same code runs as a
-  # CLI in CI and inside Lich (for example from ;depot). The require path
+  # CLI in CI and inside Lich (for example from repository.lic v3's planned map submit). The require path
   # (elanthia/cartographer) matches the gem name, elanthia-cartographer; the
   # unrelated `cartographer` gem on RubyGems owns the bare path.
   module Cartographer

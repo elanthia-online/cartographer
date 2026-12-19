@@ -27,7 +27,7 @@ jobs:
   # must reproduce the file byte for byte, then validate it. The specs cover the
   # same paths with small fixtures; this catches anything new in the real data.
   # Then check the canonical form against lich-5's own Room#to_json (on main,
-  # so a change there fails here before ;depot meets it).
+  # so a change there fails here before Lich's map code meets it).
   # Plain `ruby`, no Bundler: cartographer needs no gems, and mapdb runs it the
   # same way, so this also checks that promise (prism ships with Ruby).
   # Two sources per game. `mapdb` is the current release, which cartographer

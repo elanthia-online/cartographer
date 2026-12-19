@@ -11,9 +11,9 @@ module Elanthia
     # the operation failed, 2 bad usage.
     class CLI
       COMMANDS = {
-        "download"       => "fetch a game's current map database",
+        "download"       => "fetch a game's current map database (alias: dl)",
         "split"          => "split a map database into one directory per room (alias: git)",
-        "build"          => "build a map database from a split map",
+        "build"          => "build a map database from a split map (alias: b)",
         "validate"       => "validate a map database or a split map (alias: v)",
         "validate-files" => "validate the rooms some changed files belong to (alias: vf)",
         "check"          => "check that a split map is in canonical form",
