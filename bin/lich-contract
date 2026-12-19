@@ -11,7 +11,7 @@
 # 1. The keys: the fields Lich's Room#to_json writes, in order, and the
 #    game's json_extra_fields, read from the source with Prism, must equal
 #    Room::KEYS and Game::EXTRA_KEYS. A field lich-5 adds fails here before
-#    `;depot` meets it.
+#    Lich's map code meets it.
 # 2. The bytes: Lich's real serializer and Room.dump must produce identical
 #    text for hand-made edge cases and for every room in each MAPDB given.
 #
