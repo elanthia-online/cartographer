@@ -36,7 +36,7 @@ module Elanthia
       # anywhere inside the map, which could point outside it.
       class UnsafePathError < Error; end
 
-      # Every file one room splits into. Pure: no disk access, so `;depot` can use
+      # Every file one room splits into. Pure: no disk access, so an in-game client can use
       # it to build a commit through the GitHub API.
       # @param room [Hash] a room with inline StringProcs
       # @return [Hash{String => String}] path relative to the root => contents

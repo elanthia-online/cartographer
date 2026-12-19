@@ -8,7 +8,8 @@ format and every command.
 Ruby tooling for Lich's map database. It is used in two places, so keep both working:
 
 - as a CLI in CI, mainly in `elanthia-online/mapdb`;
-- as a library inside Lich (`;depot`, and later `lich-5/lib/common/`). So: **standard library
+- as a library inside Lich (planned for repository.lic v3's in-game map submit, and later
+  `lich-5/lib/common/`). So: **standard library
   only** (`json`, `prism`, `optparse`, `net/http`, `fileutils`), no Lich globals, no top-level
   side effects in `lib/`, and every constant inside `Elanthia::Cartographer` (required as
   `elanthia/cartographer`; the bare `cartographer` path belongs to another gem). Lich defines

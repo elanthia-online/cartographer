@@ -3,18 +3,19 @@
 Tooling for Lich's map database (the "mapdb"): split a map into one directory per room so it can
 live in git and be changed through pull requests, build it back, and validate it.
 
-It is plain Ruby using only the standard library, with no Lich globals. The same code runs as a
-CLI in CI (the [mapdb](https://github.com/elanthia-online/mapdb) repo) and inside Lich, where
-`;depot mapdb submit` needs it to turn a player's local map changes into the files a pull request
-changes ([lich-5#1678](https://github.com/elanthia-online/lich-5/issues/1678)).
+It is plain Ruby using only the standard library, with no Lich globals. It runs as a CLI in CI (the
+[mapdb](https://github.com/elanthia-online/mapdb) repo), and is built to run inside Lich too: the
+planned `;repository mapdb submit` (stage 2 of repository.lic v3,
+[lich-5#1678](https://github.com/elanthia-online/lich-5/issues/1678)) will use it to turn a player's
+local map changes into the files a pull request changes.
 
 ## The format
 
 The canonical form of a room is exactly what Lich's own `Room#to_json` writes: keys in Lich's
 order, `wayto`/`timeto` sorted by integer room id, `tags` sorted, nil values and empty arrays
 dropped, `JSON.pretty_generate`. A whole database is those rooms in id order joined into one array,
-which is what Lich saves as `map-<epoch>.json`. The databases Lich downloads today are byte for
-byte this output, for both games.
+which is what Lich saves as `map-<epoch>.json`. mapdb's release assets (`mapdb-gs.json`,
+`mapdb-dr.json`) are byte for byte this output.
 
 A split map looks like this:
 
@@ -30,7 +31,9 @@ newline. StringProcs are never reformatted: they run on players' machines, so th
 read must be the code that runs.
 
 Splitting and building are exact inverses: `split` then `build` reproduces the original file byte
-for byte. `cartographer roundtrip` checks that, and CI runs it against both games' current maps.
+for byte. `cartographer roundtrip` checks that, and CI runs it against both games' latest mapdb
+release and against the last map Lich wrote before the move (the frozen `mapdb-backup-<game>`
+repositories), which catches a serializer bug that a mapdb release built by cartographer would share.
 
 ## Install
 
@@ -43,17 +46,17 @@ bundle exec exe/cartographer --help
 
 ## Commands
 
-Commands that care about the game take `--game gs|dr` (or `--dr`); the default is GemStone.
+Commands that care about the game take `--game gs|dr` (or `--dr`); the default is GemStone. Short aliases: `dl` (download), `git` (split), `b` (build), `v` (validate), `vf` (validate-files).
 
 | Command | What it does |
 |---|---|
 | `download [-o FILE] [--url URL]` | Fetch a game's current map from the latest [mapdb](https://github.com/elanthia-online/mapdb/releases/latest) release (`mapdb-gs.json` / `mapdb-dr.json`). The file is replaced only once the download is known to be a map. |
-| `split -i MAPDB -o DIR [--no-prune]` | Split a map into `DIR/rooms/`. Only files whose contents change are written, and rooms the map no longer has are deleted (unless `--no-prune`). Refuses a map with keys Lich doesn't know. Alias: `git`. |
+| `split -i MAPDB -o DIR [--no-prune]` | Split a map into `DIR/rooms/`. Only files whose contents change are written, and rooms the map no longer has are deleted (unless `--no-prune`). Refuses a map with keys Lich doesn't know. |
 | `build -i DIR -o FILE` | Build Lich's native map file from a split map. |
 | `build --userland -i DIR -o OUTDIR` | Build `OUTDIR/mapdb.json` with `;e Cartographer.evaluate_script('wayto/room-<from>-to-<to>.rb')` references, plus the code under `OUTDIR/stringprocs/`. For clients that resolve StringProcs themselves (VellumFE); Lich can't load it. |
 | `validate -i MAPDB\|DIR [--strict] [--json]` | Validate a whole map. Quality problems the real maps already have are warnings unless `--strict`. |
 | `validate-files [--base DIR] [--json] [--files-from LIST] FILE...` | The pull-request check. Paths can also come from LIST (NUL- or newline-separated, `-` for stdin), for changes too big for a command line. Validates the rooms that changed files belong to (any file under `rooms/<id>/`): every check is an error for a room the change adds or edits, including canonical form, and a room that still leads to a room the change deletes fails with a dangling wayto. With `--base` (the same split map before the change), problems a room already had there don't count, so nobody is blocked by debt they didn't create. The JSON output keeps the TypeScript version's shape (`validFiles`, `errors: [{file, id, title, error}]`, `files`); `validFiles` counts changed rooms. |
-| `check DIR [--fix] [--json]` | Check that every file under `DIR/rooms/` is in canonical form, with no stray files. `--fix` rewrites what it can and exits 1 if anything is left. |
+| `check DIR [--fix] [--json]` | Check that every file under `DIR/rooms/` is in canonical form, with no stray files. `--fix` rewrites what it can and exits 1 if anything is left. **`--fix` also deletes any file in a room's directory that its `wayto`/`timeto` doesn't refer to**, so link a new StringProc (or commit it) first. |
 | `roundtrip -i MAPDB` | Split into a temporary directory, build back, and compare. |
 
 Exit status: 0 success, 1 problems found or the command failed, 2 bad usage. A missing input, or a directory with no
@@ -73,7 +76,7 @@ map they are warnings; `validate --strict` and `validate-files` report them as e
 
 | Check | GS / DR, 2026-12 |
 |---|---|
-| `wayto` and `timeto` list different rooms | 41 / 480 rooms |
+| `wayto` and `timeto` list different rooms | 40 / 480 rooms |
 | `uid` shared by more than one room | 32 / 64 rooms (42 / 1 distinct uids) |
 | null `wayto` | 0 / 53 entries |
 | null inside `paths` (or another list) | 0 / 4 rooms |
@@ -84,7 +87,8 @@ map they are warnings; `validate --strict` and `validate-files` report them as e
 ## Using it as a library
 
 ```ruby
-require "elanthia/cartographer"   # the gem is elanthia-cartographer; bare "cartographer" is another gem
+require "elanthia/cartographer"   # the gem, elanthia-cartographer, is attached to each GitHub release
+                                  # (not on RubyGems); bare "cartographer" is another gem
 
 C = Elanthia::Cartographer
 rooms = C::Mapdb.read("map-1765000000.json")
@@ -95,8 +99,8 @@ C::Validator.introduced(head: rooms, base: base_rooms, changed: [12, 40])   # wh
 ```
 
 `Tree.files` touches no disk, so a caller can build a commit through the GitHub API from it.
-`Validator.introduced` applies the same rule as `validate-files --base`, for `;depot`, which knows
-the release a player's map came from.
+`Validator.introduced` applies the same rule as `validate-files --base`, for the planned in-game
+submit, which knows the release a player's map came from.
 
 Paths are only ever built from room ids and from `wayto`/`timeto` keys that are room ids, and
 nothing is read or written through a symlink inside a map, so a hostile pull request can't make

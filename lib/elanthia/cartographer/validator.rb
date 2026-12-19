@@ -71,8 +71,8 @@ module Elanthia
         selected.flat_map { |room| room_issues(room, strict: strict) + map_issues(room, strict: strict) }
       end
 
-      # Problems a change introduces: what a pull request (or `;depot mapdb
-      # submit`) should be judged on. Rooms the change adds or edits get every
+      # Problems a change introduces: what a pull request (or the planned
+      # `;repository mapdb submit`) should be judged on. Rooms the change adds or edits get every
       # check, strictly; rooms that lead to a room the change deletes get the
       # dangling-wayto check. With a base map, problems the same room already
       # had there are left out, so nobody is blocked by debt they didn't create.
